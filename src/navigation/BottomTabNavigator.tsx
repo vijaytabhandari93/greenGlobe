@@ -1,6 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Platform, Image, View, Text } from 'react-native';
+import { Platform, Image } from 'react-native';
 
 import { HomeScreen } from '../screens/HomeScreen';
 import { RequestsScreen } from '../screens/RequestsScreen';
@@ -14,7 +14,7 @@ export function BottomTabNavigator() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          height: Platform.OS === 'ios' ? 90 : 65,
+          height: Platform.OS === 'ios' ? 80 : 60,
           backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
           borderTopColor: '#E5E5E5',
@@ -22,15 +22,10 @@ export function BottomTabNavigator() {
           shadowOpacity: 0,
           position: 'absolute',
           bottom: 0,
-          paddingVertical: Platform.OS === 'ios' ? 10 : 5,
+          paddingVertical: Platform.OS === 'ios' ? 15 : 10,
           paddingHorizontal: 0,
         },
         tabBarShowLabel: true,
-        tabBarLabelStyle: {
-          fontSize: 12,
-          fontFamily: 'Montserrat-Medium',
-          marginTop: 4,
-        },
         tabBarActiveTintColor: '#27AE60',
         tabBarInactiveTintColor: '#666666',
       }}
@@ -45,7 +40,8 @@ export function BottomTabNavigator() {
               style={{
                 width: 24,
                 height: 24,
-                tintColor: color,
+                tintColor: color ,
+                opacity: focused ? 1 : 0.5
               }}
               resizeMode="contain"
             />
@@ -63,6 +59,7 @@ export function BottomTabNavigator() {
                 width: 24,
                 height: 24,
                 tintColor: color,
+                opacity: focused ? 1 : 0.5
               }}
               resizeMode="contain"
             />
@@ -80,6 +77,7 @@ export function BottomTabNavigator() {
                 width: 24,
                 height: 24,
                 tintColor: color,
+                opacity: focused ? 1 : 0.5
               }}
               resizeMode="contain"
             />
