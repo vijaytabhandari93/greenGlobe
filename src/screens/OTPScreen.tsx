@@ -1,0 +1,279 @@
+import React, { useState, useRef, useEffect } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TextInput,
+  TouchableOpacity,
+  SafeAreaView,
+  Platform,
+  Dimensions,
+  Alert,
+  ActivityIndicator,
+  Keyboard,
+} from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import {
+  useFonts,
+  Montserrat_400Regular,
+  Montserrat_500Medium,
+  Montserrat_600SemiBold,
+} from '@expo-google-fonts/montserrat';
+import { verifyOTP, sendOTP } from '../services/auth';
+
+type RootStackParamList = {
+  Login: undefined;
+  OTP: { phoneNumber: string };
+  Home: undefined;
+};
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'OTP'>;
+type RouteProps = NativeStackScreenProps<RootStackParamList, 'OTP'>['route'];
+
+const { height } = Dimensions.get('window');
+const OTP_LENGTH = 6;
+
+export const OTPScreen = () => {
+  const navigation = useNavigation<NavigationProp>();
+  const route = useRoute<RouteProps>();
+  const { phoneNumber } = route.params;
+
+  const [otp, setOtp] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [timer, setTimer] = useState(30);
+  const inputRef = useRef<TextInput>(null);
+  const [focusedIndex, setFocusedIndex] = useState(-1);
+
+  const [fontsLoaded] = useFonts({
+    Montserrat_400Regular,
+    Montserrat_500Medium,
+    Montserrat_600SemiBold,
+  });
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (timer > 0) {
+      interval = setInterval(() => {
+        setTimer((prev) => prev - 1);
+      }, 1000);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [timer]);
+
+  const handleVerifyOTP = async () => {
+    if (otp.length === OTP_LENGTH) {
+      setLoading(true);
+      const result = await verifyOTP(phoneNumber, otp);
+      setLoading(false);
+
+      if (result.success) {
+        // Reset navigation stack and navigate to Home
+        navigation.reset({
+          index: 0,
+          routes: [{ name: 'Home' }],
+        });
+      } else {
+        Alert.alert('Error', 'Invalid OTP. Please try again.');
+      }
+    }
+  };
+
+  const handleResendOTP = async () => {
+    if (timer === 0) {
+      setResendLoading(true);
+      const result = await sendOTP(phoneNumber);
+      setResendLoading(false);
+
+      if (result.success) {
+        setTimer(30);
+        Alert.alert('Success', 'OTP sent successfully!');
+      } else {
+        Alert.alert('Error', 'Failed to send OTP. Please try again.');
+      }
+    }
+  };
+
+  const handleOTPBoxPress = () => {
+    inputRef.current?.focus();
+  };
+
+  const renderOTPBoxes = () => {
+    const boxes = [];
+    for (let i = 0; i < OTP_LENGTH; i++) {
+      boxes.push(
+        <TouchableOpacity
+          key={i}
+          style={[
+            styles.otpBox,
+            focusedIndex === i && styles.otpBoxFocused,
+            otp[i] ? styles.otpBoxFilled : null,
+          ]}
+          onPress={handleOTPBoxPress}
+        >
+          <Text style={styles.otpText}>{otp[i] || ''}</Text>
+        </TouchableOpacity>
+      );
+    }
+    return boxes;
+  };
+
+  if (!fontsLoaded) {
+    return null;
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.card}>
+        <View style={styles.topContent}>
+          <Text style={styles.title}>Enter OTP</Text>
+          <Text style={styles.subtitle}>
+            We've sent a verification code to {phoneNumber}
+          </Text>
+
+          <View style={styles.otpContainer}>
+            <TextInput
+              ref={inputRef}
+              style={styles.hiddenInput}
+              value={otp}
+              onChangeText={(text) => {
+                const cleaned = text.replace(/[^0-9]/g, '');
+                if (cleaned.length <= OTP_LENGTH) {
+                  setOtp(cleaned);
+                  setFocusedIndex(cleaned.length - 1);
+                }
+              }}
+              maxLength={OTP_LENGTH}
+              keyboardType="number-pad"
+              onFocus={() => setFocusedIndex(otp.length)}
+              onBlur={() => setFocusedIndex(-1)}
+            />
+            <View style={styles.otpBoxesContainer}>{renderOTPBoxes()}</View>
+          </View>
+
+          <TouchableOpacity
+            onPress={handleResendOTP}
+            disabled={timer > 0 || resendLoading}
+          >
+            <Text style={[styles.resendText, timer > 0 && styles.resendTextDisabled]}>
+              {resendLoading
+                ? 'Sending...'
+                : timer > 0
+                ? `Resend OTP in ${timer}s`
+                : 'Resend OTP'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.bottomContent}>
+          <TouchableOpacity
+            style={[styles.button, otp.length !== OTP_LENGTH && styles.buttonDisabled]}
+            onPress={handleVerifyOTP}
+            disabled={otp.length !== OTP_LENGTH || loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>Verify</Text>
+            )}
+          </TouchableOpacity>
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  card: {
+    flex: 1,
+    justifyContent: 'space-between',
+    paddingHorizontal: 24,
+    paddingTop: Platform.OS === 'android' ? 24 : 0,
+    paddingBottom: 24,
+  },
+  topContent: {
+    marginTop: height * 0.1,
+  },
+  title: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 24,
+    color: '#333333',
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+    color: '#666666',
+    marginBottom: 32,
+  },
+  otpContainer: {
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  hiddenInput: {
+    position: 'absolute',
+    opacity: 0,
+  },
+  otpBoxesContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    paddingHorizontal: 16,
+  },
+  otpBox: {
+    width: 45,
+    height: 45,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#CCCCCC',
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#F8F8F8',
+  },
+  otpBoxFocused: {
+    borderColor: '#27AE60',
+    backgroundColor: '#FFFFFF',
+  },
+  otpBoxFilled: {
+    backgroundColor: '#FFFFFF',
+  },
+  otpText: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 20,
+    color: '#333333',
+  },
+  resendText: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 14,
+    color: '#27AE60',
+    textAlign: 'center',
+  },
+  resendTextDisabled: {
+    color: '#999999',
+  },
+  bottomContent: {
+    marginBottom: Platform.OS === 'ios' ? 0 : 24,
+  },
+  button: {
+    backgroundColor: '#27AE60',
+    height: 56,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  buttonDisabled: {
+    backgroundColor: '#CCCCCC',
+  },
+  buttonText: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+}); 
