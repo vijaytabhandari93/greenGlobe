@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useRef, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Image,
+  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -16,6 +17,7 @@ import {
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
+import ConfettiCannon from 'react-native-confetti-cannon';
 
 type RootStackParamList = {
   EWasteQuantity: undefined;
@@ -34,6 +36,8 @@ export const EWasteEligibilityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
   const { totalWeight } = route.params;
+  const confettiRef = useRef<ConfettiCannon>(null);
+  const rewardTextScale = useRef(new Animated.Value(1)).current;
 
   const rewardAmount = Math.floor((totalWeight / 20) * 1000);
   const isEligibleForCash = totalWeight >= 20;
@@ -43,6 +47,29 @@ export const EWasteEligibilityScreen = () => {
     Montserrat_500Medium,
     Montserrat_600SemiBold,
   });
+
+  useEffect(() => {
+    if (isEligibleForCash) {
+      // Start confetti after a short delay
+      setTimeout(() => {
+        confettiRef.current?.start();
+      }, 500);
+
+      // Animate the reward text
+      Animated.sequence([
+        Animated.timing(rewardTextScale, {
+          toValue: 1.2,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.timing(rewardTextScale, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }),
+      ]).start();
+    }
+  }, [isEligibleForCash]);
 
   if (!fontsLoaded) {
     return null;
@@ -70,8 +97,16 @@ export const EWasteEligibilityScreen = () => {
           {isEligibleForCash ? (
             <>
               <Text style={styles.rewardText}>
-                Based on your e-waste weight, you are eligible for a reward of ₹{rewardAmount}
+                Based on your e-waste weight, you are eligible for a reward of
               </Text>
+              <Animated.Text 
+                style={[
+                  styles.rewardAmount,
+                  { transform: [{ scale: rewardTextScale }] }
+                ]}
+              >
+                ₹{rewardAmount}
+              </Animated.Text>
               <Text style={styles.rewardDetail}>
                 Reward calculation: ({totalWeight}kg ÷ 20kg) × ₹1000 = ₹{rewardAmount}
               </Text>
@@ -99,6 +134,18 @@ export const EWasteEligibilityScreen = () => {
             Raise Request at Nearest Collection Center
           </Text>
         </TouchableOpacity>
+
+        {isEligibleForCash && (
+          <ConfettiCannon
+            ref={confettiRef}
+            count={50}
+            origin={{ x: -10, y: 0 }}
+            autoStart={false}
+            explosionSpeed={350}
+            fallSpeed={3000}
+            colors={['#27AE60', '#34D399', '#6EE7B7', '#A7F3D0', '#ECFDF5']}
+          />
+        )}
       </View>
     </SafeAreaView>
   );
@@ -127,6 +174,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 24,
     marginBottom: 24,
+    alignItems: 'center',
   },
   cardTitle: {
     fontFamily: 'Montserrat_600SemiBold',
@@ -145,6 +193,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#666666',
     lineHeight: 24,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  rewardAmount: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 36,
+    color: '#27AE60',
+    marginVertical: 16,
+    textAlign: 'center',
   },
   rewardDetail: {
     fontFamily: 'Montserrat_400Regular',
@@ -152,12 +209,14 @@ const styles = StyleSheet.create({
     color: '#666666',
     lineHeight: 20,
     marginTop: 8,
+    textAlign: 'center',
   },
   certificateText: {
     fontFamily: 'Montserrat_400Regular',
     fontSize: 16,
     color: '#666666',
     lineHeight: 24,
+    textAlign: 'center',
   },
   modifyButton: {
     backgroundColor: '#FFFFFF',
