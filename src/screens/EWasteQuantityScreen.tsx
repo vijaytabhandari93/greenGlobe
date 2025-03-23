@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   ScrollView,
   Platform,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -48,6 +49,7 @@ const initialItems: EWasteItem[] = [
 export const EWasteQuantityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const [items, setItems] = useState<EWasteItem[]>(initialItems);
+  const [searchQuery, setSearchQuery] = useState('');
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
     Montserrat_500Medium,
@@ -70,6 +72,10 @@ export const EWasteQuantityScreen = () => {
     return items.reduce((total, item) => total + (item.weight * item.quantity), 0);
   }, [items]);
 
+  const filteredItems = items.filter(item =>
+    item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
   if (!fontsLoaded) {
     return null;
   }
@@ -87,13 +93,23 @@ export const EWasteQuantityScreen = () => {
 
         <Text style={styles.title}>Please specify the quantity for each item :</Text>
 
+        <View style={styles.searchContainer}>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search items..."
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholderTextColor="#666666"
+          />
+        </View>
+
         <ScrollView 
           style={styles.scrollView}
           showsVerticalScrollIndicator={true}
           indicatorStyle="black"
           contentContainerStyle={styles.scrollViewContent}
         >
-          {items.map((item, index) => (
+          {filteredItems.map((item, index) => (
             <View key={item.name} style={styles.itemContainer}>
               <View style={styles.itemInfo}>
                 <Text style={styles.itemName}>{item.name}</Text>
@@ -102,7 +118,7 @@ export const EWasteQuantityScreen = () => {
               <View style={styles.quantityControl}>
                 <TouchableOpacity
                   style={[styles.quantityButton, item.quantity === 0 && styles.quantityButtonDisabled]}
-                  onPress={() => updateQuantity(index, false)}
+                  onPress={() => updateQuantity(items.findIndex(i => i.name === item.name), false)}
                   disabled={item.quantity === 0}
                 >
                   <Text style={[styles.quantityButtonText, item.quantity === 0 && styles.quantityButtonTextDisabled]}>-</Text>
@@ -110,13 +126,18 @@ export const EWasteQuantityScreen = () => {
                 <Text style={styles.quantityText}>{item.quantity}</Text>
                 <TouchableOpacity
                   style={styles.quantityButton}
-                  onPress={() => updateQuantity(index, true)}
+                  onPress={() => updateQuantity(items.findIndex(i => i.name === item.name), true)}
                 >
                   <Text style={styles.quantityButtonText}>+</Text>
                 </TouchableOpacity>
               </View>
             </View>
           ))}
+          {filteredItems.length === 0 && (
+            <View style={styles.noResultsContainer}>
+              <Text style={styles.noResultsText}>No items found</Text>
+            </View>
+          )}
         </ScrollView>
 
         <View style={styles.footer}>
@@ -132,7 +153,7 @@ export const EWasteQuantityScreen = () => {
             disabled={getTotalWeight() === 0}
             onPress={() => navigation.navigate('EWasteEligibility', { totalWeight: getTotalWeight() })}
           >
-            <Text style={styles.continueButtonText}>Continue</Text>
+            <Text style={styles.continueButtonText}>Check Reward Now</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -263,5 +284,28 @@ const styles = StyleSheet.create({
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 16,
     color: '#FFFFFF',
+  },
+  searchContainer: {
+    marginBottom: 16,
+    marginTop: 8,
+  },
+  searchInput: {
+    height: 48,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 24,
+    paddingHorizontal: 20,
+    fontSize: 16,
+    fontFamily: 'Montserrat_400Regular',
+    color: '#000000',
+  },
+  noResultsContainer: {
+    padding: 20,
+    alignItems: 'center',
+  },
+  noResultsText: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+    color: '#666666',
+    textAlign: 'center',
   },
 }); 

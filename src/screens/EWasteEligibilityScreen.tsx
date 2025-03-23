@@ -4,6 +4,7 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -21,10 +22,7 @@ type RootStackParamList = {
   EWasteEligibility: {
     totalWeight: number;
   };
-  CashReward: {
-    totalWeight: number;
-  };
-  Certificate: {
+  RequestSuccess: {
     totalWeight: number;
   };
 };
@@ -36,6 +34,9 @@ export const EWasteEligibilityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
   const { totalWeight } = route.params;
+
+  const rewardAmount = Math.floor((totalWeight / 20) * 1000);
+  const isEligibleForCash = totalWeight >= 20;
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
@@ -58,35 +59,45 @@ export const EWasteEligibilityScreen = () => {
         </TouchableOpacity>
 
         <View style={styles.card}>
-          <Text style={styles.weightText}>Your estimated e-waste weight is {totalWeight} kg</Text>
-          
-          <Text style={styles.eligibilityTitle}>Eligibility Criteria :
-            
+          <Text style={styles.cardTitle}>
+            {isEligibleForCash ? 'Cash Reward' : 'Certificate of Appreciation'}
           </Text>
-          <Text style={styles.eligibilityText}>
-            {
-             "For every 20 kg of e-waste, you will receive ₹1000. If your E-waste weight is less than 20kg, we will provide you a certificate of appreciation for your contribution!"}
-          </Text> 
+          
+          <Text style={styles.weightText}>
+            Your estimated e-waste weight: {totalWeight} kg
+          </Text>
+
+          {isEligibleForCash ? (
+            <>
+              <Text style={styles.rewardText}>
+                Based on your e-waste weight, you are eligible for a reward of ₹{rewardAmount}
+              </Text>
+              <Text style={styles.rewardDetail}>
+                Reward calculation: ({totalWeight}kg ÷ 20kg) × ₹1000 = ₹{rewardAmount}
+              </Text>
+            </>
+          ) : (
+            <Text style={styles.certificateText}>
+              Thank you for contributing to a greener planet! While your e-waste weight is less than 20kg, 
+              you will receive a certificate of appreciation for your eco-friendly initiative.
+            </Text>
+          )}
         </View>
 
         <TouchableOpacity 
           style={styles.modifyButton}
           onPress={() => navigation.navigate('EWasteQuantity')}
         >
-          <Text style={styles.modifyButtonText}>Add/Modify E-waste items</Text>
+          <Text style={styles.modifyButtonText}>Add/Modify E-waste Items</Text>
         </TouchableOpacity>
 
         <TouchableOpacity 
           style={styles.continueButton}
-          onPress={() => {
-            if (totalWeight >= 20) {
-              navigation.navigate('CashReward', { totalWeight });
-            } else {
-              navigation.navigate('Certificate', { totalWeight });
-            }
-          }}
+          onPress={() => navigation.navigate('RequestSuccess', { totalWeight })}
         >
-          <Text style={styles.continueButtonText}>Check your reward</Text>
+          <Text style={styles.continueButtonText}>
+            Raise Request at Nearest Collection Center
+          </Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -119,27 +130,34 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontFamily: 'Montserrat_600SemiBold',
-    fontSize: 20,
+    fontSize: 24,
     color: '#000000',
-    marginBottom: 8,
+    marginBottom: 16,
   },
   weightText: {
     fontFamily: 'Montserrat_500Medium',
     fontSize: 16,
     color: '#27AE60',
-    marginBottom: 24,
+    marginBottom: 16,
   },
-  eligibilityTitle: {
-    fontFamily: 'Montserrat_600SemiBold',
-    fontSize: 18,
-    color: '#000000',
-    marginBottom: 8,
+  rewardText: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+    color: '#666666',
+    lineHeight: 24,
   },
-  eligibilityText: {
+  rewardDetail: {
     fontFamily: 'Montserrat_400Regular',
     fontSize: 14,
     color: '#666666',
     lineHeight: 20,
+    marginTop: 8,
+  },
+  certificateText: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+    color: '#666666',
+    lineHeight: 24,
   },
   modifyButton: {
     backgroundColor: '#FFFFFF',
