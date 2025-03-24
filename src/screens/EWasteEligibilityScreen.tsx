@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,8 @@ import {
   TouchableOpacity,
   Image,
   Animated,
+  Modal,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -18,6 +20,8 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import ConfettiCannon from 'react-native-confetti-cannon';
+
+const { height } = Dimensions.get('window');
 
 type RootStackParamList = {
   EWasteQuantity: undefined;
@@ -38,6 +42,7 @@ export const EWasteEligibilityScreen = () => {
   const { totalWeight } = route.params;
   const confettiRef = useRef<ConfettiCannon>(null);
   const rewardTextScale = useRef(new Animated.Value(1)).current;
+  const [isModalVisible, setIsModalVisible] = useState(false);
 
   const rewardAmount = Math.floor((totalWeight / 20) * 1000);
   const isEligibleForCash = totalWeight >= 20;
@@ -50,12 +55,10 @@ export const EWasteEligibilityScreen = () => {
 
   useEffect(() => {
     if (isEligibleForCash) {
-      // Start confetti after a short delay
       setTimeout(() => {
         confettiRef.current?.start();
       }, 500);
 
-      // Animate the reward text
       Animated.sequence([
         Animated.timing(rewardTextScale, {
           toValue: 1.2,
@@ -128,7 +131,7 @@ export const EWasteEligibilityScreen = () => {
 
         <TouchableOpacity 
           style={styles.continueButton}
-          onPress={() => navigation.navigate('RequestSuccess', { totalWeight })}
+          onPress={() => setIsModalVisible(true)}
         >
           <Text style={styles.continueButtonText}>
             Raise Request at Nearest Collection Center
@@ -147,6 +150,36 @@ export const EWasteEligibilityScreen = () => {
           />
         )}
       </View>
+
+      <Modal
+        visible={isModalVisible}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setIsModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setIsModalVisible(false)}
+        >
+          <View style={styles.modalContent}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>Collection Center Details</Text>
+            <Text style={styles.modalText}>
+              Your e-waste collection request has been registered. A collection center representative will contact you shortly to schedule the pickup.
+            </Text>
+            <TouchableOpacity 
+              style={styles.confirmButton}
+              onPress={() => {
+                setIsModalVisible(false);
+                navigation.navigate('RequestSuccess', { totalWeight });
+              }}
+            >
+              <Text style={styles.confirmButtonText}>Confirm Request</Text>
+            </TouchableOpacity>
+          </View>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 };
@@ -239,6 +272,53 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   continueButtonText: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+    height: height * 0.5,
+    alignItems: 'center',
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#E0E0E0',
+    borderRadius: 2,
+    marginBottom: 24,
+  },
+  modalTitle: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 20,
+    color: '#000000',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  modalText: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+    color: '#666666',
+    lineHeight: 24,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  confirmButton: {
+    backgroundColor: '#27AE60',
+    padding: 16,
+    borderRadius: 8,
+    width: '100%',
+    alignItems: 'center',
+  },
+  confirmButtonText: {
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 16,
     color: '#FFFFFF',
