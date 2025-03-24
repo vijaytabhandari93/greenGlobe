@@ -8,6 +8,8 @@ import {
   Animated,
   Modal,
   Dimensions,
+  TextInput,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -30,6 +32,7 @@ type RootStackParamList = {
   };
   RequestSuccess: {
     totalWeight: number;
+    pincode: string;
   };
 };
 
@@ -43,6 +46,8 @@ export const EWasteEligibilityScreen = () => {
   const confettiRef = useRef<ConfettiCannon>(null);
   const rewardTextScale = useRef(new Animated.Value(1)).current;
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [pincode, setPincode] = useState('');
+  const [pincodeError, setPincodeError] = useState('');
 
   const rewardAmount = Math.floor((totalWeight / 20) * 1000);
   const isEligibleForCash = totalWeight >= 20;
@@ -73,6 +78,26 @@ export const EWasteEligibilityScreen = () => {
       ]).start();
     }
   }, [isEligibleForCash]);
+
+  const validatePincode = () => {
+    if (!pincode) {
+      setPincodeError('Please enter your pincode');
+      return false;
+    }
+    if (!/^\d{6}$/.test(pincode)) {
+      setPincodeError('Please enter a valid 6-digit pincode');
+      return false;
+    }
+    setPincodeError('');
+    return true;
+  };
+
+  const handleConfirmRequest = () => {
+    if (validatePincode()) {
+      setIsModalVisible(false);
+      navigation.navigate('RequestSuccess', { totalWeight, pincode });
+    }
+  };
 
   if (!fontsLoaded) {
     return null;
@@ -162,18 +187,37 @@ export const EWasteEligibilityScreen = () => {
           activeOpacity={1}
           onPress={() => setIsModalVisible(false)}
         >
-          <View style={styles.modalContent}>
+          <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>Collection Center Details</Text>
             <Text style={styles.modalText}>
-              Your e-waste collection request has been registered. A collection center representative will contact you shortly to schedule the pickup.
+              Please enter your pincode so that the nearest collection center can contact you for pickup.
             </Text>
+            
+            <View style={styles.inputContainer}>
+              <TextInput
+                style={[
+                  styles.pincodeInput,
+                  pincodeError ? styles.pincodeInputError : null
+                ]}
+                placeholder="Enter 6-digit pincode"
+                value={pincode}
+                onChangeText={(text) => {
+                  setPincode(text.replace(/[^0-9]/g, '').slice(0, 6));
+                  if (pincodeError) setPincodeError('');
+                }}
+                keyboardType="numeric"
+                maxLength={6}
+                placeholderTextColor="#999"
+              />
+              {pincodeError ? (
+                <Text style={styles.errorText}>{pincodeError}</Text>
+              ) : null}
+            </View>
+
             <TouchableOpacity 
               style={styles.confirmButton}
-              onPress={() => {
-                setIsModalVisible(false);
-                navigation.navigate('RequestSuccess', { totalWeight });
-              }}
+              onPress={handleConfirmRequest}
             >
               <Text style={styles.confirmButtonText}>Confirm Request</Text>
             </TouchableOpacity>
@@ -302,6 +346,31 @@ const styles = StyleSheet.create({
     color: '#000000',
     marginBottom: 16,
     textAlign: 'center',
+  },
+  inputContainer: {
+    width: '100%',
+    marginBottom: 24,
+  },
+  pincodeInput: {
+    width: '100%',
+    height: 50,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    fontFamily: 'Montserrat_400Regular',
+    backgroundColor: '#F8F8F8',
+  },
+  pincodeInputError: {
+    borderColor: '#FF4D4D',
+  },
+  errorText: {
+    color: '#FF4D4D',
+    fontSize: 12,
+    fontFamily: 'Montserrat_400Regular',
+    marginTop: 4,
+    marginLeft: 4,
   },
   modalText: {
     fontFamily: 'Montserrat_400Regular',
