@@ -10,6 +10,9 @@ import {
   Dimensions,
   Alert,
   ActivityIndicator,
+  KeyboardAvoidingView,
+  TouchableWithoutFeedback,
+  Keyboard,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -86,50 +89,46 @@ export const LoginScreen = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.card}>
-        <View style={styles.topContent}>
-          <Text style={styles.title}>Login with Mobile</Text>
-          <Text style={styles.subtitle}>Enter Mobile Number</Text>
-          
-          <View style={styles.inputContainer}>
-            <Text style={styles.prefix}>+91</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="XXXXXXXX"
-              placeholderTextColor="#999999"
-              keyboardType="number-pad"
-              maxLength={10}
-              value={phoneNumber}
-              onChangeText={setPhoneNumber}
-            />
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <SafeAreaView style={styles.container}>
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardAvoidingView}
+        >
+          <View style={styles.card}>
+            <View style={styles.topContent}>
+              <Text style={styles.title}>Login with Mobile</Text>
+              <Text style={styles.subtitle}>Enter Mobile Number</Text>
+              
+              <View style={styles.inputContainer}>
+                <Text style={styles.prefix}>+91</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="XXXXXXXX"
+                  placeholderTextColor="#999999"
+                  keyboardType="number-pad"
+                  value={phoneNumber}
+                  onChangeText={setPhoneNumber}
+                  maxLength={10}
+                  autoFocus
+                />
+              </View>
+              <TouchableOpacity 
+                style={[styles.getOTPButton, phoneNumber.length !== 10 && styles.getOTPButtonDisabled]}
+                onPress={handleGetOTP}
+                disabled={phoneNumber.length !== 10 || loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.getOTPButtonText}>Get OTP</Text>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
-
-        <View style={styles.bottomContent}>
-          <TouchableOpacity 
-            style={[styles.button, phoneNumber.length !== 10 && styles.buttonDisabled]}
-            onPress={handleGetOTP}
-            disabled={phoneNumber.length !== 10 || loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.buttonText}>Get OTP</Text>
-            )}
-          </TouchableOpacity>
-
-          <View style={styles.footer}>
-            <TouchableOpacity>
-              <Text style={styles.footerLink}>Privacy Policy</Text>
-            </TouchableOpacity>
-            <TouchableOpacity>
-              <Text style={styles.footerLink}>Support</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </View>
-    </SafeAreaView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 };
 
@@ -138,94 +137,69 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
   card: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    margin: 16,
-    borderRadius: 24,
+    padding: 24,
+    justifyContent: 'space-between',
   },
   topContent: {
-    padding: 24,
-    paddingTop: 16,
-  },
-  bottomContent: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: 24,
-    paddingBottom: Platform.OS === 'ios' ? 8 : 24,
-    backgroundColor: '#FFFFFF',
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   title: {
     fontFamily: 'Montserrat_600SemiBold',
-    fontSize: 32,
+    fontSize: 28,
     color: '#000000',
-    marginBottom: height * 0.02,
+    marginBottom: 8,
   },
   subtitle: {
-    fontFamily: 'Montserrat_400Regular',
-    fontSize: 18,
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 16,
     color: '#666666',
-    marginBottom: height * 0.03,
-    lineHeight: 24,
+    marginBottom: 32,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.1,
-        shadowRadius: 12,
-      },
-      android: {
-        elevation: 6,
-      },
-    }),
+    backgroundColor: '#F5F5F5',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    marginBottom: 24,
+    width: '100%',
   },
   prefix: {
-    fontFamily: 'Montserrat_400Regular',
+    fontFamily: 'Montserrat_500Medium',
     fontSize: 16,
-    color: '#000000',
+    color: '#666666',
     marginRight: 8,
   },
   input: {
     flex: 1,
-    fontFamily: 'Montserrat_400Regular',
-    fontSize: 16,
-    color: '#000000',
-    padding: 0,
-    backgroundColor: 'transparent',
-  },
-  button: {
-    backgroundColor: '#27AE60',
-    paddingVertical: 16,
-    borderRadius: 16,
-    width: '100%',
-    marginBottom: 24,
-  },
-  buttonText: {
     fontFamily: 'Montserrat_500Medium',
     fontSize: 16,
+    color: '#000000',
+    paddingVertical: 16,
+  },
+  getOTPButton: {
+    backgroundColor: '#27AE60',
+    paddingVertical: 16,
+    paddingHorizontal: 48,
+    borderRadius: 8,
+    width: '100%',
+    alignItems: 'center',
+    marginTop: 'auto',
+  },
+  getOTPButtonDisabled: {
+    opacity: 0.7,
+  },
+  getOTPButtonText: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 16,
     color: '#FFFFFF',
-    textAlign: 'center',
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 24,
-  },
-  footerLink: {
-    fontFamily: 'Montserrat_400Regular',
-    fontSize: 14,
-    color: '#666666',
-  },
-  buttonDisabled: {
-    backgroundColor: '#CCCCCC',
   },
 }); 

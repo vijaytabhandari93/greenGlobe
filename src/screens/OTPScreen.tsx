@@ -11,6 +11,8 @@ import {
   Alert,
   ActivityIndicator,
   Keyboard,
+  KeyboardAvoidingView,
+  TouchableWithoutFeedback,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -142,73 +144,80 @@ export const OTPScreen = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.card}>
-        <TouchableOpacity 
-          style={[
-            styles.backButton,
-            Platform.OS === 'ios' ? styles.backButtonIOS : styles.backButtonAndroid
-          ]}
-          onPress={() => navigation.goBack()}
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <SafeAreaView style={styles.container}>
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={styles.keyboardAvoidingView}
         >
-          {renderBackButton()}
-        </TouchableOpacity>
+          <View style={styles.card}>
+            <TouchableOpacity 
+              style={[
+                styles.backButton,
+                Platform.OS === 'ios' ? styles.backButtonIOS : styles.backButtonAndroid
+              ]}
+              onPress={() => navigation.goBack()}
+            >
+              {renderBackButton()}
+            </TouchableOpacity>
 
-        <View style={styles.topContent}>
-          <Text style={styles.title}>Enter OTP</Text>
-          <Text style={styles.subtitle}>
-            We've sent a verification code to {phoneNumber}
-          </Text>
+            <View style={styles.content}>
+              <View style={styles.topContent}>
+                <Text style={styles.title}>Enter OTP</Text>
+                <Text style={styles.subtitle}>
+                  We've sent a verification code to {phoneNumber}
+                </Text>
 
-          <View style={styles.otpContainer}>
-            <TextInput
-              ref={inputRef}
-              style={styles.hiddenInput}
-              value={otp}
-              onChangeText={(text) => {
-                const cleaned = text.replace(/[^0-9]/g, '');
-                if (cleaned.length <= OTP_LENGTH) {
-                  setOtp(cleaned);
-                  setFocusedIndex(cleaned.length - 1);
-                }
-              }}
-              maxLength={OTP_LENGTH}
-              keyboardType="number-pad"
-              onFocus={() => setFocusedIndex(otp.length)}
-              onBlur={() => setFocusedIndex(-1)}
-            />
-            <View style={styles.otpBoxesContainer}>{renderOTPBoxes()}</View>
+                <View style={styles.otpContainer}>
+                  <TextInput
+                    ref={inputRef}
+                    style={styles.hiddenInput}
+                    value={otp}
+                    onChangeText={(text) => {
+                      const cleaned = text.replace(/[^0-9]/g, '');
+                      if (cleaned.length <= OTP_LENGTH) {
+                        setOtp(cleaned);
+                        setFocusedIndex(cleaned.length - 1);
+                      }
+                    }}
+                    maxLength={OTP_LENGTH}
+                    keyboardType="number-pad"
+                    onFocus={() => setFocusedIndex(otp.length)}
+                    onBlur={() => setFocusedIndex(-1)}
+                  />
+                  <View style={styles.otpBoxesContainer}>{renderOTPBoxes()}</View>
+                </View>
+
+                <TouchableOpacity
+                  onPress={handleResendOTP}
+                  disabled={timer > 0 || resendLoading}
+                >
+                  <Text style={[styles.resendText, timer > 0 && styles.resendTextDisabled]}>
+                    {resendLoading
+                      ? 'Sending...'
+                      : timer > 0
+                      ? `Resend OTP in ${timer}s`
+                      : 'Resend OTP'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <TouchableOpacity
+                style={[styles.button, otp.length !== OTP_LENGTH && styles.buttonDisabled]}
+                onPress={handleVerifyOTP}
+                disabled={otp.length !== OTP_LENGTH || loading}
+              >
+                {loading ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.buttonText}>Verify</Text>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
-
-          <TouchableOpacity
-            onPress={handleResendOTP}
-            disabled={timer > 0 || resendLoading}
-          >
-            <Text style={[styles.resendText, timer > 0 && styles.resendTextDisabled]}>
-              {resendLoading
-                ? 'Sending...'
-                : timer > 0
-                ? `Resend OTP in ${timer}s`
-                : 'Resend OTP'}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.bottomContent}>
-          <TouchableOpacity
-            style={[styles.button, otp.length !== OTP_LENGTH && styles.buttonDisabled]}
-            onPress={handleVerifyOTP}
-            disabled={otp.length !== OTP_LENGTH || loading}
-          >
-            {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.buttonText}>Verify</Text>
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
-    </SafeAreaView>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </TouchableWithoutFeedback>
   );
 };
 
@@ -217,12 +226,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+  keyboardAvoidingView: {
+    flex: 1,
+  },
   card: {
     flex: 1,
-    justifyContent: 'space-between',
     paddingHorizontal: 24,
     paddingTop: Platform.OS === 'android' ? 24 : 0,
     paddingBottom: 24,
+  },
+  content: {
+    flex: 1,
+    justifyContent: 'space-between',
   },
   backButton: {
     position: 'absolute',
