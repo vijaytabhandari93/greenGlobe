@@ -1,65 +1,58 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { StatusBar } from 'expo-status-bar';
-import { IntroductionScreen } from './src/screens/IntroductionScreen';
-import { LoginScreen } from './src/screens/LoginScreen';
-import { OTPScreen } from './src/screens/OTPScreen';
-import { EWasteSourceScreen } from './src/screens/EWasteSourceScreen';
-import { EWasteQuantityScreen } from './src/screens/EWasteQuantityScreen';
-import { EWasteEligibilityScreen } from './src/screens/EWasteEligibilityScreen';
-import { CashRewardScreen } from './src/screens/CashRewardScreen';
-import { CertificateScreen } from './src/screens/CertificateScreen';
-import { RequestSuccessScreen } from './src/screens/RequestSuccessScreen';
-import { BottomTabNavigator } from './src/navigation/BottomTabNavigator';
-
-type RootStackParamList = {
-  MainTabs: undefined;
-  Introduction: undefined;
-  Login: undefined;
-  OTP: undefined;
-  EWasteSource: undefined;
-  EWasteQuantity: undefined;
-  EWasteEligibility: {
-    totalWeight: number;
-  };
-  CashReward: {
-    totalWeight: number;
-  };
-  Certificate: {
-    totalWeight: number;
-  };
-  RequestSuccess: {
-    totalWeight: number;
-  };
-};
-
-const Stack = createNativeStackNavigator<RootStackParamList>();
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthNavigator } from './src/navigation/AuthNavigator';
+import { MainNavigator } from './src/navigation/MainNavigator';
 
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [key, setKey] = useState(0); // Add key to force remount
+
+  useEffect(() => {
+    checkAuthStatus();
+  }, []);
+
+  const checkAuthStatus = async () => {
+    try {
+      const token = await AsyncStorage.getItem('userToken');
+      const newAuthState = !!token;
+      
+      // If auth state is changing, increment key to force navigator remount
+      if (isAuthenticated !== newAuthState) {
+        setKey(prev => prev + 1);
+      }
+      
+      setIsAuthenticated(newAuthState);
+    } catch (error) {
+      setIsAuthenticated(false);
+      console.error('Error checking auth status:', error);
+    }
+  };
+
+  const handleNavigationStateChange = () => {
+    checkAuthStatus();
+  };
+
+  // Show loading screen while checking auth status
+  if (isAuthenticated === null) {
+    return null;
+  }
+
   return (
-    <NavigationContainer>
-      <StatusBar style="dark" />
-      <Stack.Navigator
-        initialRouteName="MainTabs"
-        screenOptions={{
-          headerShown: false,
-          gestureEnabled: true,
-          gestureDirection: 'horizontal',
-          animation: 'slide_from_right',
-        }}
-      >
-        <Stack.Screen name="MainTabs" component={BottomTabNavigator} />
-        <Stack.Screen name="Introduction" component={IntroductionScreen} />
-        <Stack.Screen name="Login" component={LoginScreen} />
-        <Stack.Screen name="OTP" component={OTPScreen} />
-        <Stack.Screen name="EWasteSource" component={EWasteSourceScreen} />
-        <Stack.Screen name="EWasteQuantity" component={EWasteQuantityScreen} />
-        <Stack.Screen name="EWasteEligibility" component={EWasteEligibilityScreen} />
-        <Stack.Screen name="CashReward" component={CashRewardScreen} />
-        <Stack.Screen name="Certificate" component={CertificateScreen} />
-        <Stack.Screen name="RequestSuccess" component={RequestSuccessScreen} />
-      </Stack.Navigator>
-    </NavigationContainer>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <NavigationContainer onStateChange={handleNavigationStateChange}>
+          <StatusBar style="dark" />
+          {isAuthenticated ? (
+            <MainNavigator key={`main-${key}`} />
+          ) : (
+            <AuthNavigator key={`auth-${key}`} />
+          )}
+        </NavigationContainer>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

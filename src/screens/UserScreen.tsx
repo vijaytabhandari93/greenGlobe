@@ -5,8 +5,13 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { supabase } from '../lib/supabase';
 import {
   useFonts,
   Montserrat_400Regular,
@@ -14,12 +19,55 @@ import {
   Montserrat_600SemiBold,
 } from '@expo-google-fonts/montserrat';
 
+type RootStackParamList = {
+  Home: undefined;
+};
+
+type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
 export const UserScreen = () => {
+  const navigation = useNavigation<NavigationProp>();
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
     Montserrat_500Medium,
     Montserrat_600SemiBold,
   });
+
+  const handleLogout = async () => {
+    Alert.alert(
+      "Logout",
+      "Are you sure you want to logout?",
+      [
+        {
+          text: "Cancel",
+          style: "cancel"
+        },
+        {
+          text: "Logout",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              // First logout from Supabase
+              const { error } = await supabase.auth.signOut();
+              if (error) throw error;
+
+              // Then clear local storage
+              await AsyncStorage.removeItem('userToken');
+              
+              // Navigate to Login screen
+              navigation.navigate('Home');
+            } catch (error) {
+              console.error('Error during logout:', error);
+              Alert.alert(
+                "Error",
+                "Failed to logout. Please try again."
+              );
+            }
+          }
+        }
+      ]
+    );
+  };
 
   if (!fontsLoaded) {
     return null;
@@ -72,6 +120,13 @@ export const UserScreen = () => {
 
         <TouchableOpacity style={styles.submitButton}>
           <Text style={styles.submitButtonText}>Submit</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={styles.logoutButton}
+          onPress={handleLogout}
+        >
+          <Text style={styles.logoutButtonText}>Logout</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>
@@ -130,5 +185,19 @@ const styles = StyleSheet.create({
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 16,
     color: '#FFFFFF',
+  },
+  logoutButton: {
+    backgroundColor: '#FFFFFF',
+    padding: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: '#FF3B30',
+  },
+  logoutButtonText: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 16,
+    color: '#FF3B30',
   },
 }); 

@@ -10,11 +10,11 @@ import {
   FlatList,
   Platform,
 } from 'react-native';
-import Video, { VideoRef } from 'react-native-video';
+import { Video, ResizeMode } from 'expo-av';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MaterialIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const { width } = Dimensions.get('window');
 
@@ -35,10 +35,9 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export function HomeScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const videoRef = useRef<VideoRef>(null);
+  const videoRef = useRef<Video>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [currentImageIndex, setCurrentImageIndex] = React.useState(0);
-  const insets = useSafeAreaInsets();
   const flatListRef = useRef<FlatList>(null);
 
   useFocusEffect(
@@ -46,7 +45,7 @@ export function HomeScreen() {
       return () => {
         // Pause video when screen loses focus
         if (videoRef.current) {
-          videoRef.current.pause();
+          videoRef.current.pauseAsync();
         }
       };
     }, [])
@@ -55,9 +54,9 @@ export function HomeScreen() {
   const handleVideoPress = async () => {
     if (videoRef.current) {
       if (isPlaying) {
-        videoRef.current.pause();
+        await videoRef.current.pauseAsync();
       } else {
-        videoRef.current.resume();
+        await videoRef.current.playAsync();
       }
       setIsPlaying(!isPlaying);
     }
@@ -93,57 +92,59 @@ export function HomeScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <ScrollView style={styles.scrollView}>
-        <View style={styles.carouselContainer}>
-          <FlatList
-            ref={flatListRef}
-            data={carouselImages}
-            renderItem={renderCarouselItem}
-            horizontal
-            pagingEnabled
-            showsHorizontalScrollIndicator={false}
-            onScroll={handleScroll}
-            scrollEventThrottle={16}
-          />
-          {renderPaginationDots()}
-        </View>
-
-        <View style={styles.textContainer}>
-          <Text style={styles.title}>Join Our Green Initiative</Text>
-          <Text style={styles.subtitle}>
-            Together, let's make the world a better place for future generations
-          </Text>
-        </View>
-
-        <View style={styles.content}>
-          <TouchableOpacity 
-            style={styles.videoContainer} 
-            onPress={handleVideoPress}
-          >
-            <Video
-              ref={videoRef}
-              source={{ uri: 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' }}
-              style={styles.video}
-              resizeMode="cover"
-              playInBackground={false}
-              playWhenInactive={false}
-              paused={!isPlaying}
-              repeat
-              muted
+    <SafeAreaView style={styles.container}>
+      <View style={styles.mainContent}>
+        <ScrollView 
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollViewContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.carouselContainer}>
+            <FlatList
+              ref={flatListRef}
+              data={carouselImages}
+              renderItem={renderCarouselItem}
+              horizontal
+              pagingEnabled
+              showsHorizontalScrollIndicator={false}
+              onScroll={handleScroll}
+              scrollEventThrottle={16}
             />
-            <View style={[styles.videoOverlay, !isPlaying && styles.visible]}>
-              <MaterialIcons 
-                name={isPlaying ? "pause" : "play-arrow"} 
-                size={50} 
-                color="white" 
-              />
-            </View>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
+            {renderPaginationDots()}
+          </View>
 
-      <View style={styles.bottomButtonContainer}>
+          <View style={styles.textContainer}>
+            <Text style={styles.title}>Join Our Green Initiative</Text>
+            <Text style={styles.subtitle}>
+              Together, let's make the world a better place for future generations
+            </Text>
+          </View>
+
+          <View style={styles.content}>
+            <TouchableOpacity 
+              style={styles.videoContainer} 
+              onPress={handleVideoPress}
+            >
+              <Video
+                ref={videoRef}
+                source={{ uri: 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' }}
+                style={styles.video}
+                resizeMode={ResizeMode.COVER}
+                isLooping
+                isMuted
+                shouldPlay={isPlaying}
+                useNativeControls={false}
+              />
+              <View style={[styles.videoOverlay, !isPlaying && styles.visible]}>
+                <MaterialIcons 
+                  name={isPlaying ? "pause" : "play-arrow"} 
+                  size={50} 
+                  color="white" 
+                />
+              </View>
+            </TouchableOpacity>
+          </View>
+          <View style={styles.bottomButtonContainer}>
         <TouchableOpacity 
           style={styles.raiseRequestButton}
           onPress={() => navigation.navigate('EWasteSource')}
@@ -151,7 +152,10 @@ export function HomeScreen() {
           <Text style={styles.raiseRequestButtonText}>Raise E-Waste Request</Text>
         </TouchableOpacity>
       </View>
-    </View>
+
+        </ScrollView>
+      </View>
+    </SafeAreaView>
   );
 }
 
@@ -160,8 +164,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
+  mainContent: {
+    flex: 1,
+  },
   scrollView: {
     flex: 1,
+  },
+  scrollViewContent: {
+    paddingBottom: 80,
   },
   carouselContainer: {
     height: 300,
@@ -226,34 +236,25 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   bottomButtonContainer: {
-    position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 90 : 70, // Position above tab bar
-    left: 0,
-    right: 0,
-    paddingHorizontal: 20,
-    paddingBottom: 10,
-    backgroundColor: 'transparent',
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 24,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0, 0, 0, 0.1)'
   },
   raiseRequestButton: {
-    width: '100%',
-    height: 50,
     backgroundColor: '#27AE60',
-    borderRadius: 25,
-    justifyContent: 'center',
+    padding: 16,
+    borderRadius: 8,
     alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
   },
   raiseRequestButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
     fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 16,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    paddingHorizontal: 8,
   },
   videoOverlay: {
     position: 'absolute',

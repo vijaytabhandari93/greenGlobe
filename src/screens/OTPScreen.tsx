@@ -14,6 +14,9 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { MaterialIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import {
   useFonts,
   Montserrat_400Regular,
@@ -25,7 +28,7 @@ import { verifyOTP, sendOTP } from '../services/auth';
 type RootStackParamList = {
   Login: undefined;
   OTP: { phoneNumber: string };
-  Home: undefined;
+  MainTabs: undefined;
 };
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'OTP'>;
@@ -71,11 +74,17 @@ export const OTPScreen = () => {
       setLoading(false);
 
       if (result.success) {
-        // Reset navigation stack and navigate to Home
-        navigation.reset({
-          index: 0,
-          routes: [{ name: 'Home' }],
-        });
+        try {
+          // Store the auth token from the session
+          const token = result.data?.session?.access_token || 'dummy-token';
+          await AsyncStorage.setItem('userToken', token);
+          
+          // Navigate back to Login screen which will trigger App.tsx to recheck auth
+          navigation.navigate('Login');
+        } catch (error) {
+          console.error('Error storing auth token:', error);
+          Alert.alert('Error', 'Failed to complete authentication. Please try again.');
+        }
       } else {
         Alert.alert('Error', 'Invalid OTP. Please try again.');
       }
@@ -121,6 +130,13 @@ export const OTPScreen = () => {
     return boxes;
   };
 
+  const renderBackButton = () => {
+    if (Platform.OS === 'ios') {
+      return <Ionicons name="chevron-back" size={28} color="#333333" />;
+    }
+    return <MaterialIcons name="arrow-back" size={24} color="#333333" />;
+  };
+
   if (!fontsLoaded) {
     return null;
   }
@@ -128,6 +144,16 @@ export const OTPScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.card}>
+        <TouchableOpacity 
+          style={[
+            styles.backButton,
+            Platform.OS === 'ios' ? styles.backButtonIOS : styles.backButtonAndroid
+          ]}
+          onPress={() => navigation.goBack()}
+        >
+          {renderBackButton()}
+        </TouchableOpacity>
+
         <View style={styles.topContent}>
           <Text style={styles.title}>Enter OTP</Text>
           <Text style={styles.subtitle}>
@@ -197,6 +223,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: Platform.OS === 'android' ? 24 : 0,
     paddingBottom: 24,
+  },
+  backButton: {
+    position: 'absolute',
+    zIndex: 1,
+    padding: 8,
+  },
+  backButtonIOS: {
+    top: 8,
+    left: 16,
+  },
+  backButtonAndroid: {
+    top: 24,
+    left: 24,
   },
   topContent: {
     marginTop: height * 0.1,
