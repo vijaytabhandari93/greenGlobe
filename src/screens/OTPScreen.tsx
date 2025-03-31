@@ -69,6 +69,17 @@ export const OTPScreen = () => {
     };
   }, [timer]);
 
+  // Add effect to focus input on mount
+  useEffect(() => {
+    // Small delay to ensure the screen is fully rendered
+    const timer = setTimeout(() => {
+      inputRef.current?.focus();
+      setFocusedIndex(0);
+    }, 100);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   const handleVerifyOTP = async () => {
     if (otp.length === OTP_LENGTH) {
       setLoading(true);
