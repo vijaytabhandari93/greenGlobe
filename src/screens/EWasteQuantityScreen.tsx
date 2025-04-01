@@ -9,6 +9,7 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -19,12 +20,18 @@ import {
   Montserrat_500Medium,
   Montserrat_600SemiBold,
 } from '@expo-google-fonts/montserrat';
-import { getEWasteOptions } from '../services/ewaste';
+import { getEWasteOptions, getEWastePrice } from '../services/ewaste';
 import { EWasteOption, EWasteQuantity } from '../types';
 
 type RootStackParamList = {
   EWasteQuantity: undefined;
-  EWasteEligibility: { totalWeight: number };
+  EWasteEligibility: { 
+    totalWeight: number; 
+    pricePerKg: number; 
+    totalPrice: number;
+    isEligibleForCash: boolean;
+    minimumWeight: number;
+  };
 };
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'EWasteQuantity'>;
@@ -32,10 +39,13 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'EWasteQuant
 export const EWasteQuantityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const [options, setOptions] = useState<EWasteOption[]>([]);
-  const [quantities, setQuantities] = useState<EWasteQuantity[]>([]);
+  const [quantities, setQuantities] = useState<{ [key: string]: number }>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [totalWeight, setTotalWeight] = useState(0);
+  const [price, setPrice] = useState<{ pricePerKg: number; totalPrice: number } | null>(null);
+  const [loadingPrice, setLoadingPrice] = useState(false);
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
@@ -44,52 +54,70 @@ export const EWasteQuantityScreen = () => {
   });
 
   useEffect(() => {
-    fetchEWasteOptions();
+    fetchOptions();
   }, []);
 
-  const fetchEWasteOptions = async () => {
+  const fetchOptions = async () => {
     try {
       setLoading(true);
       const result = await getEWasteOptions();
-      
       if (result.success && result.data) {
         setOptions(result.data);
-        // Initialize quantities with zero for each option
-        setQuantities(
-          result.data.map(option => ({
-            id: option.id,
-            name: option.name,
-            weight_kg: option.weight_kg,
-            quantity: 0
-          }))
-        );
+        // Initialize quantities with 0 for each option
+        const initialQuantities = result.data.reduce((acc, option) => {
+          acc[option.id] = 0;
+          return acc;
+        }, {} as { [key: string]: number });
+        setQuantities(initialQuantities);
       } else {
-        setError(result.error || 'Failed to fetch e-waste options');
+        setError(result.error || 'Failed to fetch options');
       }
     } catch (err) {
-      setError('Failed to fetch e-waste options');
-      console.error('Error fetching e-waste options:', err);
+      setError('Failed to fetch options');
     } finally {
       setLoading(false);
     }
   };
 
-  const updateQuantity = useCallback((id: string, increment: boolean) => {
-    setQuantities(currentQuantities => {
-      const newQuantities = [...currentQuantities];
-      const index = newQuantities.findIndex(q => q.id === id);
-      if (increment) {
-        newQuantities[index].quantity += 1;
-      } else if (newQuantities[index].quantity > 0) {
-        newQuantities[index].quantity -= 1;
-      }
+  const handleQuantityChange = (optionId: string, change: number) => {
+    setQuantities(prev => {
+      const newQuantity = Math.max(0, (prev[optionId] || 0) + change);
+      const newQuantities = { ...prev, [optionId]: newQuantity };
+      
+      // Calculate total weight
+      const total = options.reduce((sum, option) => {
+        return sum + (newQuantities[option.id] || 0) * option.weight_kg;
+      }, 0);
+      
+      setTotalWeight(total);
       return newQuantities;
     });
-  }, []);
+  };
 
-  const getTotalWeight = useCallback(() => {
-    return quantities.reduce((total, item) => total + (item.weight_kg * item.quantity), 0);
-  }, [quantities]);
+  const handleCheckReward = async () => {
+    if (totalWeight === 0) {
+      Alert.alert('No Items Added', 'Please add at least one e-waste item to check your reward.');
+      return;
+    }
+
+    try {
+      const result = await getEWastePrice(totalWeight);
+      if (result.success && result.data) {
+        navigation.navigate('EWasteEligibility', {
+          totalWeight,
+          pricePerKg: result.data.pricePerKg,
+          totalPrice: result.data.totalPrice,
+          isEligibleForCash: result.data.isEligibleForCash,
+          minimumWeight: result.data.minimumWeight,
+        });
+      } else {
+        Alert.alert('Error', result.error || 'Failed to check reward. Please try again.');
+      }
+    } catch (error) {
+      console.error('Error checking reward:', error);
+      Alert.alert('Error', 'Failed to check reward. Please try again.');
+    }
+  };
 
   const filteredOptions = options.filter(option =>
     option.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -146,22 +174,22 @@ export const EWasteQuantityScreen = () => {
                   <TouchableOpacity
                     style={[
                       styles.quantityButton,
-                      quantities.find(q => q.id === option.id)?.quantity === 0 && styles.quantityButtonDisabled
+                      quantities[option.id] === 0 && styles.quantityButtonDisabled
                     ]}
-                    onPress={() => updateQuantity(option.id, false)}
-                    disabled={quantities.find(q => q.id === option.id)?.quantity === 0}
+                    onPress={() => handleQuantityChange(option.id, -1)}
+                    disabled={quantities[option.id] === 0}
                   >
                     <Text style={[
                       styles.quantityButtonText,
-                      quantities.find(q => q.id === option.id)?.quantity === 0 && styles.quantityButtonTextDisabled
+                      quantities[option.id] === 0 && styles.quantityButtonTextDisabled
                     ]}>-</Text>
                   </TouchableOpacity>
                   <Text style={styles.quantityText}>
-                    {quantities.find(q => q.id === option.id)?.quantity || 0}
+                    {quantities[option.id] || 0}
                   </Text>
                   <TouchableOpacity
                     style={styles.quantityButton}
-                    onPress={() => updateQuantity(option.id, true)}
+                    onPress={() => handleQuantityChange(option.id, 1)}
                   >
                     <Text style={styles.quantityButtonText}>+</Text>
                   </TouchableOpacity>
@@ -179,17 +207,21 @@ export const EWasteQuantityScreen = () => {
         <View style={styles.footer}>
           <View style={styles.totalContainer}>
             <Text style={styles.totalLabel}>Total Approx Weight</Text>
-            <Text style={styles.totalWeight}>{getTotalWeight()} kg</Text>
+            <Text style={styles.totalWeight}>{totalWeight} kg</Text>
           </View>
           <TouchableOpacity 
             style={[
               styles.continueButton,
-              { backgroundColor: getTotalWeight() > 0 ? '#27AE60' : '#CCCCCC' }
+              { backgroundColor: totalWeight > 0 ? '#27AE60' : '#CCCCCC' }
             ]}
-            disabled={getTotalWeight() === 0}
-            onPress={() => navigation.navigate('EWasteEligibility', { totalWeight: getTotalWeight() })}
+            disabled={totalWeight === 0}
+            onPress={handleCheckReward}
           >
-            <Text style={styles.continueButtonText}>Check Reward Now</Text>
+            {loadingPrice ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.continueButtonText}>Check Reward Now</Text>
+            )}
           </TouchableOpacity>
         </View>
       </View>

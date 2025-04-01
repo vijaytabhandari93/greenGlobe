@@ -247,7 +247,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   bannersContainer: {
-    height: 220,
+    height: 200,
   },
   bannerCard: {
     width: width,

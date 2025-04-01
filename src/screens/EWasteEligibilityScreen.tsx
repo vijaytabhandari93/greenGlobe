@@ -29,6 +29,10 @@ type RootStackParamList = {
   EWasteQuantity: undefined;
   EWasteEligibility: {
     totalWeight: number;
+    pricePerKg: number;
+    totalPrice: number;
+    isEligibleForCash: boolean;
+    minimumWeight: number;
   };
   RequestSuccess: {
     totalWeight: number;
@@ -42,15 +46,12 @@ type RoutePropType = RouteProp<RootStackParamList, 'EWasteEligibility'>;
 export const EWasteEligibilityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
-  const { totalWeight } = route.params;
+  const { totalWeight, pricePerKg, totalPrice, isEligibleForCash, minimumWeight } = route.params;
   const confettiRef = useRef<ConfettiCannon>(null);
   const rewardTextScale = useRef(new Animated.Value(1)).current;
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [pincode, setPincode] = useState('');
   const [pincodeError, setPincodeError] = useState('');
-
-  const rewardAmount = Math.floor((totalWeight / 20) * 1000);
-  const isEligibleForCash = totalWeight >= 20;
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
@@ -106,7 +107,7 @@ export const EWasteEligibilityScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
@@ -133,21 +134,21 @@ export const EWasteEligibilityScreen = () => {
                   { transform: [{ scale: rewardTextScale }] }
                 ]}
               >
-                ₹{rewardAmount}
+                ₹{totalPrice}
               </Animated.Text>
               <Text style={styles.rewardDetail}>
-                Reward calculation: ({totalWeight}kg ÷ 20kg) × ₹1000 = ₹{rewardAmount}
+                Reward calculation: ({totalWeight}kg × ₹{pricePerKg}) = ₹{totalPrice}
               </Text>
             </>
           ) : (
             <Text style={styles.certificateText}>
-              Thank you for contributing to a greener planet! While your e-waste weight is less than 20kg, 
+              Thank you for contributing to a greener planet! While your e-waste weight is less than {minimumWeight}kg, 
               you will receive a certificate of appreciation for your eco-friendly initiative.
             </Text>
           )}
         </View>
 
-        <TouchableOpacity 
+        <TouchableOpacity
           style={styles.modifyButton}
           onPress={() => navigation.navigate('EWasteQuantity')}
         >
@@ -347,6 +348,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     textAlign: 'center',
   },
+  modalText: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+    color: '#666666',
+    lineHeight: 24,
+    textAlign: 'center',
+    marginBottom: 24,
+  },
   inputContainer: {
     width: '100%',
     marginBottom: 24,
@@ -371,14 +380,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Montserrat_400Regular',
     marginTop: 4,
     marginLeft: 4,
-  },
-  modalText: {
-    fontFamily: 'Montserrat_400Regular',
-    fontSize: 16,
-    color: '#666666',
-    lineHeight: 24,
-    textAlign: 'center',
-    marginBottom: 24,
   },
   confirmButton: {
     backgroundColor: '#27AE60',
