@@ -41,8 +41,7 @@ export function BottomTabNavigator() {
               style={{
                 width: 24,
                 height: 24,
-                tintColor: color ,
-                opacity: focused ? 1 : 0.5
+                tintColor: color,
               }}
               resizeMode="contain"
             />
@@ -60,7 +59,6 @@ export function BottomTabNavigator() {
                 width: 24,
                 height: 24,
                 tintColor: color,
-                opacity: focused ? 1 : 0.5
               }}
               resizeMode="contain"
             />
@@ -78,7 +76,6 @@ export function BottomTabNavigator() {
                 width: 24,
                 height: 24,
                 tintColor: color,
-                opacity: focused ? 1 : 0.5
               }}
               resizeMode="contain"
             />
