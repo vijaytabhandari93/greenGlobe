@@ -5,6 +5,7 @@ import { Platform, Image } from 'react-native';
 import { HomeScreen } from '../screens/HomeScreen';
 import { RequestsScreen } from '../screens/RequestsScreen';
 import { UserScreen } from '../screens/UserScreen';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const Tab = createBottomTabNavigator();
 

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,36 +9,48 @@ import {
   Dimensions,
   FlatList,
   Platform,
+  ActivityIndicator,
 } from 'react-native';
 import { Video, ResizeMode } from 'expo-av';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MaterialIcons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  useFonts,
+  Montserrat_400Regular,
+  Montserrat_500Medium,
+  Montserrat_600SemiBold,
+} from '@expo-google-fonts/montserrat';
+import { getBanners } from '../services/banners';
+import { getHomeContent } from '../services/home';
+import { Banner, HomeContent } from '../types';
 
 const { width } = Dimensions.get('window');
 
-const carouselImages = [
-  require('../assets/Image1.png'),
-  require('../assets/Image2.png'),
-  require('../assets/Image3.png'),
-];
-
 type RootStackParamList = {
   Home: undefined;
-  EWasteSource: undefined;
-  Requests: undefined;
-  User: undefined;
+  EWasteQuantity: undefined;
 };
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
-export function HomeScreen() {
+export const HomeScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const videoRef = useRef<Video>(null);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [currentImageIndex, setCurrentImageIndex] = React.useState(0);
   const flatListRef = useRef<FlatList>(null);
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [homeContent, setHomeContent] = useState<HomeContent | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+
+  const [fontsLoaded] = useFonts({
+    Montserrat_400Regular,
+    Montserrat_500Medium,
+    Montserrat_600SemiBold,
+  });
 
   useFocusEffect(
     React.useCallback(() => {
@@ -51,6 +63,35 @@ export function HomeScreen() {
     }, [])
   );
 
+  useEffect(() => {
+    fetchContent();
+  }, []);
+
+  const fetchContent = async () => {
+    try {
+      setLoading(true);
+      const [bannersResult, contentResult] = await Promise.all([
+        getBanners(),
+        getHomeContent()
+      ]);
+      
+      if (bannersResult.success && bannersResult.data) {
+        setBanners(bannersResult.data);
+      }
+      
+      if (contentResult.success && contentResult.data) {
+        setHomeContent(contentResult.data);
+      } else {
+        setError(contentResult.error || 'Failed to fetch content');
+      }
+    } catch (err) {
+      setError('Failed to fetch content');
+      console.error('Error fetching content:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleVideoPress = async () => {
     if (videoRef.current) {
       if (isPlaying) {
@@ -62,28 +103,43 @@ export function HomeScreen() {
     }
   };
 
-  const handleScroll = (event: any) => {
-    const contentOffset = event.nativeEvent.contentOffset.x;
-    const imageIndex = Math.round(contentOffset / width);
-    setCurrentImageIndex(imageIndex);
+  const handleBannerPress = (banner: Banner) => {
+    if (banner.link_url) {
+      // Handle banner link navigation
+      console.log('Navigate to:', banner.link_url);
+    }
   };
 
-  const renderCarouselItem = ({ item }: { item: any }) => (
-    <Image 
-      source={item} 
-      style={styles.carouselImage}
-    />
+  const renderBannerItem = ({ item }: { item: Banner }) => (
+    <TouchableOpacity
+      style={styles.bannerCard}
+      onPress={() => handleBannerPress(item)}
+    >
+      <Image
+        source={{ uri: item.image_url }}
+        style={styles.bannerImage}
+        resizeMode="cover"
+      />
+      {item.title && item.description && (
+        <View style={styles.bannerContent}>
+          <Text style={styles.bannerTitle}>{item.title}</Text>
+          <Text style={styles.bannerDescription}>{item.description}</Text>
+        </View>
+      )}
+    </TouchableOpacity>
   );
 
-  const renderPaginationDots = () => {
+  const renderBannerPagination = () => {
+    if (banners.length <= 1) return null;
+    
     return (
       <View style={styles.paginationContainer}>
-        {carouselImages.map((_, index) => (
+        {banners.map((_, index) => (
           <View
             key={index}
             style={[
               styles.paginationDot,
-              index === currentImageIndex && styles.paginationDotActive
+              index === currentBannerIndex && styles.paginationDotActive,
             ]}
           />
         ))}
@@ -91,170 +147,182 @@ export function HomeScreen() {
     );
   };
 
+  if (!fontsLoaded) {
+    return null;
+  }
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.mainContent}>
-        <ScrollView 
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollViewContent}
-          showsVerticalScrollIndicator={false}
-        >
-          <View style={styles.carouselContainer}>
-            <FlatList
-              ref={flatListRef}
-              data={carouselImages}
-              renderItem={renderCarouselItem}
-              horizontal
-              pagingEnabled
-              showsHorizontalScrollIndicator={false}
-              onScroll={handleScroll}
-              scrollEventThrottle={16}
-            />
-            {renderPaginationDots()}
-          </View>
-
-          <View style={styles.textContainer}>
-            <Text style={styles.title}>Join Our Green Initiative</Text>
-            <Text style={styles.subtitle}>
-              Together, let's make the world a better place for future generations
-            </Text>
-          </View>
-
-          <View style={styles.content}>
-            <TouchableOpacity 
-              style={styles.videoContainer} 
-              onPress={handleVideoPress}
-            >
-              <Video
-                ref={videoRef}
-                source={{ uri: 'https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4' }}
-                style={styles.video}
-                resizeMode={ResizeMode.COVER}
-                isLooping
-                isMuted
-                shouldPlay={isPlaying}
-                useNativeControls={false}
-              />
-              <View style={[styles.videoOverlay, !isPlaying && styles.visible]}>
-                <MaterialIcons 
-                  name={isPlaying ? "pause" : "play-arrow"} 
-                  size={50} 
-                  color="white" 
-                />
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
+      <View style={styles.content}>
+        {loading ? (
+          <ActivityIndicator size="large" color="#27AE60" style={styles.loader} />
+        ) : error ? (
+          <Text style={styles.errorText}>{error}</Text>
+        ) : homeContent ? (
+          <>
+            <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollViewContent}>
+              {/* Banners Section */}
+              <View style={styles.bannersOuterContainer}>
+                <View style={styles.bannersContainer}>
+                  {banners.length > 0 ? (
+                    <>
+                      <FlatList
+                        ref={flatListRef}
+                        data={banners}
+                        renderItem={renderBannerItem}
+                        keyExtractor={(item) => item.id}
+                        horizontal
+                        pagingEnabled
+                        showsHorizontalScrollIndicator={false}
+                        onMomentumScrollEnd={(event) => {
+                          const newIndex = Math.round(
+                            event.nativeEvent.contentOffset.x / width
+                          );
+                          setCurrentBannerIndex(newIndex);
+                        }}
+                      />
+                      {renderBannerPagination()}
+                    </>
+                  ) : (
+                    <Text style={styles.noBannersText}>No active banners</Text>
+                  )}
+                </View>
               </View>
-            </TouchableOpacity>
-          </View>
-          <View style={styles.bottomButtonContainer}>
-        <TouchableOpacity 
-          style={styles.raiseRequestButton}
-          onPress={() => navigation.navigate('EWasteSource')}
-        >
-          <Text style={styles.raiseRequestButtonText}>Raise E-Waste Request</Text>
-        </TouchableOpacity>
-      </View>
 
-        </ScrollView>
+              <View style={styles.textContainer}>
+                <Text style={styles.title}>{homeContent.title}</Text>
+                <Text style={styles.subtitle}>{homeContent.subtitle}</Text>
+              </View>
+
+              <TouchableOpacity
+                style={styles.videoContainer}
+                onPress={handleVideoPress}
+              >
+                <Video
+                  ref={videoRef}
+                  source={{ uri: homeContent.video_url }}
+                  style={styles.video}
+                  resizeMode={ResizeMode.COVER}
+                  isLooping
+                  isMuted
+                  shouldPlay={isPlaying}
+                  useNativeControls={false}
+                />
+                <View style={[styles.videoOverlay, !isPlaying && styles.visible]}>
+                  <MaterialIcons
+                    name={isPlaying ? 'pause' : 'play-arrow'}
+                    size={50}
+                    color="white"
+                  />
+                </View>
+              </TouchableOpacity>
+            </ScrollView>
+
+            <View style={styles.bottomButtonContainer}>
+              <TouchableOpacity
+                style={styles.raiseRequestButton}
+                onPress={() => navigation.navigate('EWasteQuantity')}
+              >
+                <Text style={styles.raiseRequestButtonText}>
+                  {homeContent.cta_button_text}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </>
+        ) : null}
       </View>
     </SafeAreaView>
   );
-}
+};
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#FFFFFF',
   },
-  mainContent: {
+  content: {
     flex: 1,
   },
-  scrollView: {
-    flex: 1,
+  bannersOuterContainer: {
+    backgroundColor: '#FFFFFF',
   },
-  scrollViewContent: {
-    paddingBottom: 80,
+  bannersContainer: {
+    height: 220,
   },
-  carouselContainer: {
-    height: 300,
-    position: 'relative',
-  },
-  carouselImage: {
+  bannerCard: {
     width: width,
-    height: 300,
-    resizeMode: 'cover',
+    height: 200,
+    backgroundColor: '#F5F5F5',
+  },
+  bannerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  bannerContent: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 16,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  bannerTitle: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 18,
+    color: '#FFFFFF',
+    marginBottom: 4,
+  },
+  bannerDescription: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 14,
+    color: '#FFFFFF',
   },
   paginationContainer: {
-    position: 'absolute',
-    bottom: 20,
     flexDirection: 'row',
-    width: '100%',
     justifyContent: 'center',
     alignItems: 'center',
+    marginTop: 8,
   },
   paginationDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.5)',
+    backgroundColor: '#CCCCCC',
     marginHorizontal: 4,
   },
   paginationDotActive: {
-    backgroundColor: '#FFFFFF',
-    width: 24,
+    backgroundColor: '#27AE60',
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollViewContent: {
+    paddingBottom: 100,
   },
   textContainer: {
-    padding: 20,
-    backgroundColor: '#FFFFFF',
+    padding: 24,
+    paddingTop: 0,
   },
   title: {
-    fontSize: 28,
     fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 28,
     color: '#000000',
-    textAlign: 'left',
-    marginBottom: 10,
+    marginBottom: 8,
   },
   subtitle: {
-    fontSize: 16,
     fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
     color: '#666666',
-    textAlign: 'left',
-    marginBottom: 30,
-    lineHeight: 24,
-  },
-  content: {
-    padding: 20,
-    alignItems: 'center',
+    marginBottom: 24,
   },
   videoContainer: {
     width: '100%',
     height: 200,
-    borderRadius: 15,
-    overflow: 'hidden',
-    marginBottom: 20,
+    marginBottom: 24,
   },
   video: {
     width: '100%',
     height: '100%',
-  },
-  bottomButtonContainer: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 24,
-    paddingTop: 16,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 24,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.1)'
-  },
-  raiseRequestButton: {
-    backgroundColor: '#27AE60',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  raiseRequestButtonText: {
-    fontFamily: 'Montserrat_600SemiBold',
-    fontSize: 16,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    paddingHorizontal: 8,
   },
   videoOverlay: {
     position: 'absolute',
@@ -265,9 +333,45 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    opacity: 0,
   },
   visible: {
-    opacity: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  bottomButtonContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 24,
+    paddingBottom: Platform.OS === 'ios' ? 64 : 24,
+    backgroundColor: '#FFFFFF',
+  },
+  raiseRequestButton: {
+    backgroundColor: '#27AE60',
+    borderRadius: 12,
+    padding: 16,
+    alignItems: 'center',
+  },
+  raiseRequestButtonText: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 16,
+    color: '#FFFFFF',
+  },
+  noBannersText: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 14,
+    color: '#666666',
+    textAlign: 'center',
+    marginVertical: 16,
+  },
+  loader: {
+    marginTop: 40,
+  },
+  errorText: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 14,
+    color: '#FF3B30',
+    textAlign: 'center',
+    marginTop: 40,
   },
 }); 

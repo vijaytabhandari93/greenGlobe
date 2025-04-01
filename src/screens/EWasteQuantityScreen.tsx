@@ -1,79 +1,98 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
-  ScrollView,
+  SafeAreaView,
   Platform,
+  ScrollView,
   TextInput,
+  ActivityIndicator,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { MaterialIcons } from '@expo/vector-icons';
 import {
   useFonts,
   Montserrat_400Regular,
   Montserrat_500Medium,
   Montserrat_600SemiBold,
 } from '@expo-google-fonts/montserrat';
-import { useNavigation } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { getEWasteOptions } from '../services/ewaste';
+import { EWasteOption, EWasteQuantity } from '../types';
 
 type RootStackParamList = {
-  EWasteSource: undefined;
-  Home: undefined;
-  EWasteEligibility: {
-    totalWeight: number;
-  };
+  EWasteQuantity: undefined;
+  EWasteEligibility: { totalWeight: number };
 };
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
-type EWasteItem = {
-  name: string;
-  weight: number;
-  quantity: number;
-};
-
-const initialItems: EWasteItem[] = [
-  { name: 'Fridge', weight: 50, quantity: 0 },
-  { name: 'Mixer', weight: 5, quantity: 0 },
-  { name: 'AC', weight: 25, quantity: 0 },
-  { name: 'Washing Machine', weight: 45, quantity: 0 },
-  { name: 'Laptop', weight: 2.5, quantity: 0 },
-  { name: 'Television', weight: 15, quantity: 0 },
-  { name: 'CPU', weight: 10, quantity: 0 },
-  { name: 'Microwave', weight: 12, quantity: 0 },
-  { name: 'Air Purifier', weight: 8, quantity: 0 },
-];
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'EWasteQuantity'>;
 
 export const EWasteQuantityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
-  const [items, setItems] = useState<EWasteItem[]>(initialItems);
+  const [options, setOptions] = useState<EWasteOption[]>([]);
+  const [quantities, setQuantities] = useState<EWasteQuantity[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
     Montserrat_500Medium,
     Montserrat_600SemiBold,
   });
 
-  const updateQuantity = useCallback((index: number, increment: boolean) => {
-    setItems(currentItems => {
-      const newItems = [...currentItems];
-      if (increment) {
-        newItems[index].quantity += 1;
-      } else if (newItems[index].quantity > 0) {
-        newItems[index].quantity -= 1;
+  useEffect(() => {
+    fetchEWasteOptions();
+  }, []);
+
+  const fetchEWasteOptions = async () => {
+    try {
+      setLoading(true);
+      const result = await getEWasteOptions();
+      
+      if (result.success && result.data) {
+        setOptions(result.data);
+        // Initialize quantities with zero for each option
+        setQuantities(
+          result.data.map(option => ({
+            id: option.id,
+            name: option.name,
+            weight_kg: option.weight_kg,
+            quantity: 0
+          }))
+        );
+      } else {
+        setError(result.error || 'Failed to fetch e-waste options');
       }
-      return newItems;
+    } catch (err) {
+      setError('Failed to fetch e-waste options');
+      console.error('Error fetching e-waste options:', err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateQuantity = useCallback((id: string, increment: boolean) => {
+    setQuantities(currentQuantities => {
+      const newQuantities = [...currentQuantities];
+      const index = newQuantities.findIndex(q => q.id === id);
+      if (increment) {
+        newQuantities[index].quantity += 1;
+      } else if (newQuantities[index].quantity > 0) {
+        newQuantities[index].quantity -= 1;
+      }
+      return newQuantities;
     });
   }, []);
 
   const getTotalWeight = useCallback(() => {
-    return items.reduce((total, item) => total + (item.weight * item.quantity), 0);
-  }, [items]);
+    return quantities.reduce((total, item) => total + (item.weight_kg * item.quantity), 0);
+  }, [quantities]);
 
-  const filteredItems = items.filter(item =>
-    item.name.toLowerCase().includes(searchQuery.toLowerCase())
+  const filteredOptions = options.filter(option =>
+    option.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   if (!fontsLoaded) {
@@ -103,42 +122,59 @@ export const EWasteQuantityScreen = () => {
           />
         </View>
 
-        <ScrollView 
-          style={styles.scrollView}
-          showsVerticalScrollIndicator={true}
-          indicatorStyle="black"
-          contentContainerStyle={styles.scrollViewContent}
-        >
-          {filteredItems.map((item, index) => (
-            <View key={item.name} style={styles.itemContainer}>
-              <View style={styles.itemInfo}>
-                <Text style={styles.itemName}>{item.name}</Text>
-                <Text style={styles.itemWeight}>{item.weight} kg</Text>
+        {loading ? (
+          <ActivityIndicator size="large" color="#27AE60" style={styles.loader} />
+        ) : error ? (
+          <Text style={styles.errorText}>{error}</Text>
+        ) : (
+          <ScrollView 
+            style={styles.scrollView}
+            showsVerticalScrollIndicator={true}
+            indicatorStyle="black"
+            contentContainerStyle={styles.scrollViewContent}
+          >
+            {filteredOptions.map((option) => (
+              <View key={option.id} style={styles.itemContainer}>
+                <View style={styles.itemInfo}>
+                  <Text style={styles.itemName}>{option.name}</Text>
+                  <Text style={styles.itemWeight}>{option.weight_kg} kg</Text>
+                  {option.description && (
+                    <Text style={styles.itemDescription}>{option.description}</Text>
+                  )}
+                </View>
+                <View style={styles.quantityControl}>
+                  <TouchableOpacity
+                    style={[
+                      styles.quantityButton,
+                      quantities.find(q => q.id === option.id)?.quantity === 0 && styles.quantityButtonDisabled
+                    ]}
+                    onPress={() => updateQuantity(option.id, false)}
+                    disabled={quantities.find(q => q.id === option.id)?.quantity === 0}
+                  >
+                    <Text style={[
+                      styles.quantityButtonText,
+                      quantities.find(q => q.id === option.id)?.quantity === 0 && styles.quantityButtonTextDisabled
+                    ]}>-</Text>
+                  </TouchableOpacity>
+                  <Text style={styles.quantityText}>
+                    {quantities.find(q => q.id === option.id)?.quantity || 0}
+                  </Text>
+                  <TouchableOpacity
+                    style={styles.quantityButton}
+                    onPress={() => updateQuantity(option.id, true)}
+                  >
+                    <Text style={styles.quantityButtonText}>+</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
-              <View style={styles.quantityControl}>
-                <TouchableOpacity
-                  style={[styles.quantityButton, item.quantity === 0 && styles.quantityButtonDisabled]}
-                  onPress={() => updateQuantity(items.findIndex(i => i.name === item.name), false)}
-                  disabled={item.quantity === 0}
-                >
-                  <Text style={[styles.quantityButtonText, item.quantity === 0 && styles.quantityButtonTextDisabled]}>-</Text>
-                </TouchableOpacity>
-                <Text style={styles.quantityText}>{item.quantity}</Text>
-                <TouchableOpacity
-                  style={styles.quantityButton}
-                  onPress={() => updateQuantity(items.findIndex(i => i.name === item.name), true)}
-                >
-                  <Text style={styles.quantityButtonText}>+</Text>
-                </TouchableOpacity>
+            ))}
+            {filteredOptions.length === 0 && (
+              <View style={styles.noResultsContainer}>
+                <Text style={styles.noResultsText}>No items found</Text>
               </View>
-            </View>
-          ))}
-          {filteredItems.length === 0 && (
-            <View style={styles.noResultsContainer}>
-              <Text style={styles.noResultsText}>No items found</Text>
-            </View>
-          )}
-        </ScrollView>
+            )}
+          </ScrollView>
+        )}
 
         <View style={styles.footer}>
           <View style={styles.totalContainer}>
@@ -198,6 +234,19 @@ const styles = StyleSheet.create({
   scrollViewContent: {
     paddingRight: 8,
   },
+  searchContainer: {
+    marginBottom: 16,
+    marginTop: 8,
+  },
+  searchInput: {
+    height: 48,
+    backgroundColor: '#F5F5F5',
+    borderRadius: 24,
+    paddingHorizontal: 20,
+    fontSize: 16,
+    fontFamily: 'Montserrat_400Regular',
+    color: '#000000',
+  },
   itemContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -219,6 +268,12 @@ const styles = StyleSheet.create({
     fontFamily: 'Montserrat_400Regular',
     fontSize: 14,
     color: '#666666',
+  },
+  itemDescription: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 12,
+    color: '#999999',
+    marginTop: 2,
   },
   quantityControl: {
     flexDirection: 'row',
@@ -285,19 +340,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#FFFFFF',
   },
-  searchContainer: {
-    marginBottom: 16,
-    marginTop: 8,
-  },
-  searchInput: {
-    height: 48,
-    backgroundColor: '#F5F5F5',
-    borderRadius: 24,
-    paddingHorizontal: 20,
-    fontSize: 16,
-    fontFamily: 'Montserrat_400Regular',
-    color: '#000000',
-  },
   noResultsContainer: {
     padding: 20,
     alignItems: 'center',
@@ -307,5 +349,15 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#666666',
     textAlign: 'center',
+  },
+  loader: {
+    marginTop: 40,
+  },
+  errorText: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 14,
+    color: '#FF3B30',
+    textAlign: 'center',
+    marginTop: 40,
   },
 }); 
