@@ -4,8 +4,6 @@ import { BottomTabNavigator } from './BottomTabNavigator';
 import { EWasteSourceScreen } from '../screens/EWasteSourceScreen';
 import { EWasteQuantityScreen } from '../screens/EWasteQuantityScreen';
 import { EWasteEligibilityScreen } from '../screens/EWasteEligibilityScreen';
-import { CashRewardScreen } from '../screens/CashRewardScreen';
-import { CertificateScreen } from '../screens/CertificateScreen';
 import { RequestSuccessScreen } from '../screens/RequestSuccessScreen';
 
 export type MainStackParamList = {
@@ -14,12 +12,10 @@ export type MainStackParamList = {
   EWasteQuantity: undefined;
   EWasteEligibility: {
     totalWeight: number;
-  };
-  CashReward: {
-    totalWeight: number;
-  };
-  Certificate: {
-    totalWeight: number;
+    pricePerKg: number;
+    totalPrice: number;
+    isEligibleForCash: boolean;
+    minimumWeight: number;
   };
   RequestSuccess: {
     totalWeight: number;
@@ -43,8 +39,6 @@ export function MainNavigator() {
       <Stack.Screen name="EWasteSource" component={EWasteSourceScreen} />
       <Stack.Screen name="EWasteQuantity" component={EWasteQuantityScreen} />
       <Stack.Screen name="EWasteEligibility" component={EWasteEligibilityScreen} />
-      <Stack.Screen name="CashReward" component={CashRewardScreen} />
-      <Stack.Screen name="Certificate" component={CertificateScreen} />
       <Stack.Screen name="RequestSuccess" component={RequestSuccessScreen} />
     </Stack.Navigator>
   );
