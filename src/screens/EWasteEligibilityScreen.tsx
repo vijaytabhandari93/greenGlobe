@@ -10,6 +10,9 @@ import {
   Dimensions,
   TextInput,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -22,6 +25,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import ConfettiCannon from 'react-native-confetti-cannon';
+import { MaterialIcons } from '@expo/vector-icons';
 
 const { height } = Dimensions.get('window');
 
@@ -52,6 +56,7 @@ export const EWasteEligibilityScreen = () => {
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [pincode, setPincode] = useState('');
   const [pincodeError, setPincodeError] = useState('');
+  const pincodeInputRef = useRef<TextInput>(null);
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
@@ -100,6 +105,13 @@ export const EWasteEligibilityScreen = () => {
     }
   };
 
+  const handlePincodeChange = (text: string) => {
+    setPincode(text.replace(/[^0-9]/g, '').slice(0, 6));
+    if (pincodeError) setPincodeError('');
+  };
+
+  const isPincodeValid = !pincodeError;
+
   if (!fontsLoaded) {
     return null;
   }
@@ -107,7 +119,7 @@ export const EWasteEligibilityScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <TouchableOpacity
+        <TouchableOpacity 
           style={styles.backButton}
           onPress={() => navigation.goBack()}
         >
@@ -183,47 +195,59 @@ export const EWasteEligibilityScreen = () => {
         transparent={true}
         onRequestClose={() => setIsModalVisible(false)}
       >
-        <TouchableOpacity
+        <KeyboardAvoidingView 
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.modalOverlay}
-          activeOpacity={1}
-          onPress={() => setIsModalVisible(false)}
         >
-          <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
-            <View style={styles.modalHandle} />
-            <Text style={styles.modalTitle}>Collection Center Details</Text>
-            <Text style={styles.modalText}>
-              Please enter your pincode so that the nearest collection center can contact you for pickup.
-            </Text>
-            
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={[
-                  styles.pincodeInput,
-                  pincodeError ? styles.pincodeInputError : null
-                ]}
-                placeholder="Enter 6-digit pincode"
-                value={pincode}
-                onChangeText={(text) => {
-                  setPincode(text.replace(/[^0-9]/g, '').slice(0, 6));
-                  if (pincodeError) setPincodeError('');
-                }}
-                keyboardType="numeric"
-                maxLength={6}
-                placeholderTextColor="#999"
-              />
-              {pincodeError ? (
-                <Text style={styles.errorText}>{pincodeError}</Text>
-              ) : null}
-            </View>
+          <TouchableOpacity
+            style={styles.modalOverlay}
+            activeOpacity={1}
+            onPress={() => setIsModalVisible(false)}
+          >
+            <View style={styles.modalContent} onStartShouldSetResponder={() => true}>
+              <View style={styles.modalHandle} />
+              <Text style={styles.modalTitle}>Collection Center Details</Text>
+              <Text style={styles.modalText}>
+                Please enter your pincode so that the nearest collection center can contact you for pickup.
+              </Text>
 
-            <TouchableOpacity 
-              style={styles.confirmButton}
-              onPress={handleConfirmRequest}
-            >
-              <Text style={styles.confirmButtonText}>Confirm Request</Text>
-            </TouchableOpacity>
-          </View>
-        </TouchableOpacity>
+              <View style={styles.pincodeContainer}>
+                <Text style={styles.pincodeLabel}>Enter your pincode</Text>
+                <View style={styles.pincodeInputContainer}>
+                  {[0, 1, 2, 3, 4, 5].map((index) => (
+                    <View key={index} style={styles.pincodeDigitContainer}>
+                      <Text style={styles.pincodeDigit}>
+                        {pincode[index] || ''}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+                <TextInput
+                  ref={pincodeInputRef}
+                  style={styles.hiddenInput}
+                  value={pincode}
+                  onChangeText={(text) => {
+                    setPincode(text.replace(/[^0-9]/g, '').slice(0, 6));
+                    if (pincodeError) setPincodeError('');
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={6}
+                  autoFocus
+                />
+              </View>
+
+              <View style={styles.buttonContainer}>
+                <TouchableOpacity 
+                  style={[styles.confirmButton, pincode.length !== 6 && styles.confirmButtonDisabled]}
+                  onPress={handleConfirmRequest}
+                  disabled={pincode.length !== 6}
+                >
+                  <Text style={styles.confirmButtonText}>Confirm Request</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+          </TouchableOpacity>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -245,61 +269,49 @@ const styles = StyleSheet.create({
   backText: {
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 16,
-    color: '#27AE60',
+    color: '#000000',
   },
   card: {
-    backgroundColor: '#F0FFF4',
+    backgroundColor: '#F8F8F8',
     borderRadius: 12,
     padding: 24,
     marginBottom: 24,
-    alignItems: 'center',
   },
   cardTitle: {
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 24,
     color: '#000000',
-    marginBottom: 16,
+    marginBottom: 8,
   },
   weightText: {
-    fontFamily: 'Montserrat_500Medium',
-    fontSize: 16,
-    color: '#27AE60',
-    marginBottom: 16,
-  },
-  rewardText: {
     fontFamily: 'Montserrat_400Regular',
     fontSize: 16,
     color: '#666666',
-    lineHeight: 24,
-    textAlign: 'center',
+    marginBottom: 24,
+  },
+  rewardText: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 16,
+    color: '#666666',
     marginBottom: 8,
   },
   rewardAmount: {
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 36,
     color: '#27AE60',
-    marginVertical: 16,
-    textAlign: 'center',
   },
   rewardDetail: {
     fontFamily: 'Montserrat_400Regular',
     fontSize: 14,
     color: '#666666',
-    lineHeight: 20,
-    marginTop: 8,
-    textAlign: 'center',
   },
   certificateText: {
     fontFamily: 'Montserrat_400Regular',
     fontSize: 16,
     color: '#666666',
-    lineHeight: 24,
-    textAlign: 'center',
   },
   modifyButton: {
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#27AE60',
+    backgroundColor: '#27AE60',
     padding: 16,
     borderRadius: 8,
     alignItems: 'center',
@@ -308,13 +320,14 @@ const styles = StyleSheet.create({
   modifyButtonText: {
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 16,
-    color: '#27AE60',
+    color: '#FFFFFF',
   },
   continueButton: {
     backgroundColor: '#27AE60',
     padding: 16,
     borderRadius: 8,
     alignItems: 'center',
+    marginBottom: 16,
   },
   continueButtonText: {
     fontFamily: 'Montserrat_600SemiBold',
@@ -331,62 +344,79 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
-    height: height * 0.5,
+    minHeight: height * 0.5,
     alignItems: 'center',
   },
   modalHandle: {
     width: 40,
     height: 4,
-    backgroundColor: '#E0E0E0',
     borderRadius: 2,
-    marginBottom: 24,
+    backgroundColor: '#CCCCCC',
+    marginBottom: 16,
   },
   modalTitle: {
     fontFamily: 'Montserrat_600SemiBold',
-    fontSize: 20,
+    fontSize: 24,
     color: '#000000',
     marginBottom: 16,
-    textAlign: 'center',
   },
   modalText: {
     fontFamily: 'Montserrat_400Regular',
     fontSize: 16,
     color: '#666666',
-    lineHeight: 24,
-    textAlign: 'center',
     marginBottom: 24,
   },
-  inputContainer: {
+  pincodeContainer: {
     width: '100%',
+    alignItems: 'center',
     marginBottom: 24,
   },
-  pincodeInput: {
-    width: '100%',
-    height: 50,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 8,
-    paddingHorizontal: 16,
+  pincodeLabel: {
+    fontFamily: 'Montserrat_500Medium',
     fontSize: 16,
-    fontFamily: 'Montserrat_400Regular',
-    backgroundColor: '#F8F8F8',
+    color: '#666666',
+    marginBottom: 12,
   },
-  pincodeInputError: {
-    borderColor: '#FF4D4D',
+  pincodeInputContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
   },
-  errorText: {
-    color: '#FF4D4D',
-    fontSize: 12,
-    fontFamily: 'Montserrat_400Regular',
-    marginTop: 4,
-    marginLeft: 4,
+  pincodeDigitContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 8,
+    backgroundColor: '#F5F5F5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginHorizontal: 4,
+  },
+  pincodeDigit: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 20,
+    color: '#000000',
+  },
+  hiddenInput: {
+    position: 'absolute',
+    width: 0,
+    height: 0,
+    opacity: 0,
+  },
+  buttonContainer: {
+    width: '100%',
+    paddingHorizontal: 24,
+    marginTop: 'auto',
+    marginBottom: 24,
   },
   confirmButton: {
     backgroundColor: '#27AE60',
     padding: 16,
     borderRadius: 8,
-    width: '100%',
     alignItems: 'center',
+  },
+  confirmButtonDisabled: {
+    backgroundColor: '#CCCCCC',
   },
   confirmButtonText: {
     fontFamily: 'Montserrat_600SemiBold',
