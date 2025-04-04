@@ -14,7 +14,9 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 type RootStackParamList = {
   Home: undefined;
   EWasteSource: undefined;
-  EWasteQuantity: undefined;
+  EWasteQuantity: {
+    selectedSources: string[];
+  };
 };
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -95,7 +97,7 @@ export const EWasteSourceScreen = () => {
             { backgroundColor: selectedSources.length > 0 ? '#27AE60' : '#CCCCCC' }
           ]}
           disabled={selectedSources.length === 0}
-          onPress={() => navigation.navigate('EWasteQuantity')}
+          onPress={() => navigation.navigate('EWasteQuantity', { selectedSources })}
         >
           <Text style={styles.submitButtonText}>Submit</Text>
         </TouchableOpacity>

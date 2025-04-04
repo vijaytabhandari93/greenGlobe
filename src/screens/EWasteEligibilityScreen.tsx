@@ -37,10 +37,12 @@ type RootStackParamList = {
     totalPrice: number;
     isEligibleForCash: boolean;
     minimumWeight: number;
+    selectedSources: string[];
   };
   RequestSuccess: {
     totalWeight: number;
     pincode: string;
+    selectedSources: string[];
   };
 };
 
@@ -50,7 +52,7 @@ type RoutePropType = RouteProp<RootStackParamList, 'EWasteEligibility'>;
 export const EWasteEligibilityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
-  const { totalWeight, pricePerKg, totalPrice, isEligibleForCash, minimumWeight } = route.params;
+  const { totalWeight, pricePerKg, totalPrice, isEligibleForCash, minimumWeight, selectedSources } = route.params;
   const confettiRef = useRef<ConfettiCannon>(null);
   const rewardTextScale = useRef(new Animated.Value(1)).current;
   const [isModalVisible, setIsModalVisible] = useState(false);
@@ -101,7 +103,7 @@ export const EWasteEligibilityScreen = () => {
   const handleConfirmRequest = () => {
     if (validatePincode()) {
       setIsModalVisible(false);
-      navigation.navigate('RequestSuccess', { totalWeight, pincode });
+      navigation.navigate('RequestSuccess', { totalWeight, pincode, selectedSources });
     }
   };
 

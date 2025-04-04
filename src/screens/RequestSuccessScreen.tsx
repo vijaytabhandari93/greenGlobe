@@ -20,6 +20,7 @@ type RootStackParamList = {
   MainTabs: undefined;
   RequestSuccess: {
     totalWeight: number;
+    selectedSources: string[];
   };
 };
 
@@ -29,7 +30,7 @@ type RoutePropType = RouteProp<RootStackParamList, 'RequestSuccess'>;
 export const RequestSuccessScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
-  const { totalWeight } = route.params;
+  const { totalWeight, selectedSources } = route.params;
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,

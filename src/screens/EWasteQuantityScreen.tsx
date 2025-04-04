@@ -11,8 +11,9 @@ import {
   ActivityIndicator,
   Alert,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RouteProp } from '@react-navigation/native';
 import { MaterialIcons } from '@expo/vector-icons';
 import {
   useFonts,
@@ -24,20 +25,26 @@ import { getEWasteOptions, getEWastePrice } from '../services/ewaste';
 import { EWasteOption, EWasteQuantity } from '../types';
 
 type RootStackParamList = {
-  EWasteQuantity: undefined;
+  EWasteQuantity: {
+    selectedSources: string[];
+  };
   EWasteEligibility: { 
     totalWeight: number; 
     pricePerKg: number; 
     totalPrice: number;
     isEligibleForCash: boolean;
     minimumWeight: number;
+    selectedSources: string[];
   };
 };
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'EWasteQuantity'>;
+type RoutePropType = RouteProp<RootStackParamList, 'EWasteQuantity'>;
 
 export const EWasteQuantityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
+  const route = useRoute<RoutePropType>();
+  const { selectedSources } = route.params;
   const [options, setOptions] = useState<EWasteOption[]>([]);
   const [quantities, setQuantities] = useState<{ [key: string]: number }>({});
   const [loading, setLoading] = useState(true);
@@ -109,6 +116,7 @@ export const EWasteQuantityScreen = () => {
           totalPrice: result.data.totalPrice,
           isEligibleForCash: result.data.isEligibleForCash,
           minimumWeight: result.data.minimumWeight,
+          selectedSources,
         });
       } else {
         Alert.alert('Error', result.error || 'Failed to check reward. Please try again.');
@@ -252,12 +260,6 @@ const styles = StyleSheet.create({
     fontSize: 24,
     color: '#000000',
     marginBottom: 8,
-  },
-  subtitle: {
-    fontFamily: 'Montserrat_400Regular',
-    fontSize: 14,
-    color: '#666666',
-    marginBottom: 24,
   },
   scrollView: {
     flex: 1.2,

@@ -30,6 +30,7 @@ const { width } = Dimensions.get('window');
 
 type RootStackParamList = {
   Home: undefined;
+  EWasteSource: undefined;
   EWasteQuantity: undefined;
 };
 
@@ -221,7 +222,7 @@ export const HomeScreen = () => {
             <View style={styles.bottomButtonContainer}>
               <TouchableOpacity
                 style={styles.raiseRequestButton}
-                onPress={() => navigation.navigate('EWasteQuantity')}
+                onPress={() => navigation.navigate('EWasteSource')}
               >
                 <Text style={styles.raiseRequestButtonText}>
                   {homeContent.cta_button_text}
