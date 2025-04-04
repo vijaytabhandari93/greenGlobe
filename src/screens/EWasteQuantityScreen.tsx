@@ -110,6 +110,16 @@ export const EWasteQuantityScreen = () => {
     try {
       const result = await getEWastePrice(totalWeight);
       if (result.success && result.data) {
+        // Convert quantities to items array
+        const items = Object.entries(quantities)
+          .filter(([_, quantity]) => quantity > 0)
+          .map(([id, quantity]) => ({ 
+            id, 
+            quantity: Number(quantity) // Ensure quantity is a number
+          }));
+
+        console.log('Items being passed:', items); // Debug log
+
         navigation.navigate('EWasteEligibility', {
           totalWeight,
           pricePerKg: result.data.pricePerKg,
@@ -117,6 +127,7 @@ export const EWasteQuantityScreen = () => {
           isEligibleForCash: result.data.isEligibleForCash,
           minimumWeight: result.data.minimumWeight,
           selectedSources,
+          items,
         });
       } else {
         Alert.alert('Error', result.error || 'Failed to check reward. Please try again.');

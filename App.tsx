@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthNavigator } from './src/navigation/AuthNavigator';
 import { MainNavigator } from './src/navigation/MainNavigator';
+import { AuthProvider } from './src/contexts/AuthContext';
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
@@ -42,17 +43,19 @@ export default function App() {
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <SafeAreaProvider>
-        <NavigationContainer onStateChange={handleNavigationStateChange}>
-          <StatusBar style="dark" />
-          {isAuthenticated ? (
-            <MainNavigator key={`main-${key}`} />
-          ) : (
-            <AuthNavigator key={`auth-${key}`} />
-          )}
-        </NavigationContainer>
-      </SafeAreaProvider>
-    </GestureHandlerRootView>
+    <AuthProvider>
+      <GestureHandlerRootView style={{ flex: 1 }}>
+        <SafeAreaProvider>
+          <NavigationContainer onStateChange={handleNavigationStateChange}>
+            <StatusBar style="dark" />
+            {isAuthenticated ? (
+              <MainNavigator key={`main-${key}`} />
+            ) : (
+              <AuthNavigator key={`auth-${key}`} />
+            )}
+          </NavigationContainer>
+        </SafeAreaProvider>
+      </GestureHandlerRootView>
+    </AuthProvider>
   );
 }

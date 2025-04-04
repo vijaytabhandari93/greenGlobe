@@ -26,11 +26,20 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import ConfettiCannon from 'react-native-confetti-cannon';
 import { MaterialIcons } from '@expo/vector-icons';
+import { createEWasteRequest, EWasteRequest } from '../services/ewaste';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
 
 const { height } = Dimensions.get('window');
 
 type RootStackParamList = {
-  EWasteQuantity: undefined;
+  EWasteQuantity: {
+    selectedSources: string[];
+    items: Array<{
+      id: string;
+      quantity: number;
+    }>;
+  };
   EWasteEligibility: {
     totalWeight: number;
     pricePerKg: number;
@@ -38,11 +47,14 @@ type RootStackParamList = {
     isEligibleForCash: boolean;
     minimumWeight: number;
     selectedSources: string[];
+    items: Array<{
+      id: string;
+      quantity: number;
+    }>;
   };
   RequestSuccess: {
-    totalWeight: number;
-    pincode: string;
-    selectedSources: string[];
+    requestId: string;
+    status: 'pending';
   };
 };
 
@@ -52,13 +64,14 @@ type RoutePropType = RouteProp<RootStackParamList, 'EWasteEligibility'>;
 export const EWasteEligibilityScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
-  const { totalWeight, pricePerKg, totalPrice, isEligibleForCash, minimumWeight, selectedSources } = route.params;
+  const { totalWeight, pricePerKg, totalPrice, isEligibleForCash, minimumWeight, selectedSources, items } = route.params;
   const confettiRef = useRef<ConfettiCannon>(null);
   const rewardTextScale = useRef(new Animated.Value(1)).current;
   const [isModalVisible, setIsModalVisible] = useState(false);
   const [pincode, setPincode] = useState('');
   const [pincodeError, setPincodeError] = useState('');
   const pincodeInputRef = useRef<TextInput>(null);
+  const authContext = useAuth();
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
@@ -100,10 +113,52 @@ export const EWasteEligibilityScreen = () => {
     return true;
   };
 
-  const handleConfirmRequest = () => {
-    if (validatePincode()) {
-      setIsModalVisible(false);
-      navigation.navigate('RequestSuccess', { totalWeight, pincode, selectedSources });
+  const handleConfirmRequest = async () => {
+    if (!pincode) {
+      Alert.alert('Error', 'Please enter a pincode');
+      return;
+    }
+
+    if (!authContext?.user?.id) {
+      Alert.alert('Error', 'Please log in to continue');
+      return;
+    }
+
+    try {
+      const request: EWasteRequest = {
+        userId: authContext.user.id,
+        source: items.map(item => item.id),
+        items: items.map(item => ({
+          id: item.id,
+          quantity: Number(item.quantity)
+        })),
+        pincode: pincode,
+        cashReward: isEligibleForCash ? totalPrice : 0,
+        certificate: !isEligibleForCash,
+      };
+
+      console.log('Items before request:', items);
+      console.log('Request being sent:', request);
+
+      const response = await createEWasteRequest(request);
+      console.log('Response from createEWasteRequest:', response);
+
+      if (response.success && response.data) {
+        console.log('Navigating to RequestSuccess with:', {
+          requestId: response.data.requestId,
+          status: response.data.status,
+        });
+        setIsModalVisible(false);
+        navigation.navigate('RequestSuccess', {
+          requestId: response.data.requestId,
+          status: response.data.status,
+        });
+      } else {
+        Alert.alert('Error', response.error || 'Failed to create request');
+      }
+    } catch (error) {
+      console.error('Error creating request:', error);
+      Alert.alert('Error', 'Failed to create request');
     }
   };
 
@@ -113,6 +168,13 @@ export const EWasteEligibilityScreen = () => {
   };
 
   const isPincodeValid = !pincodeError;
+
+  const handleModifyItems = () => {
+    navigation.navigate('EWasteQuantity', {
+      selectedSources,
+      items,
+    });
+  };
 
   if (!fontsLoaded) {
     return null;
@@ -164,7 +226,7 @@ export const EWasteEligibilityScreen = () => {
 
         <TouchableOpacity
           style={styles.modifyButton}
-          onPress={() => navigation.navigate('EWasteQuantity')}
+          onPress={handleModifyItems}
         >
           <Text style={styles.modifyButtonText}>Add/Modify E-waste Items</Text>
         </TouchableOpacity>

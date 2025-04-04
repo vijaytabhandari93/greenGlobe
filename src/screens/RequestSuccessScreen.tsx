@@ -19,8 +19,8 @@ import { RouteProp } from '@react-navigation/native';
 type RootStackParamList = {
   MainTabs: undefined;
   RequestSuccess: {
-    totalWeight: number;
-    selectedSources: string[];
+    requestId: string;
+    status: string;
   };
 };
 
@@ -30,7 +30,7 @@ type RoutePropType = RouteProp<RootStackParamList, 'RequestSuccess'>;
 export const RequestSuccessScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RoutePropType>();
-  const { totalWeight, selectedSources } = route.params;
+  const { requestId, status } = route.params;
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
@@ -51,7 +51,7 @@ export const RequestSuccessScreen = () => {
         
         <Text style={styles.title}>Request Submitted!</Text>
         <Text style={styles.message}>
-          Thank you for contributing {totalWeight}kg of e-waste! Our collection center will contact you shortly to schedule a pickup.
+          Your request has been successfully created with ID: {requestId}. Our collection center will contact you shortly to schedule a pickup.
         </Text>
 
         <TouchableOpacity 

@@ -53,4 +53,75 @@ export const getEWastePrice = async (totalWeight: number) => {
       error: 'Failed to fetch e-waste price',
     };
   }
+};
+
+export interface EWasteRequest {
+  source: string[];
+  items: Array<{
+    id: string;
+    quantity: number;
+  }>;
+  pincode: string;
+  cashReward: number;
+  certificate: boolean;
+  userId: string;
+}
+
+export const createEWasteRequest = async (request: EWasteRequest) => {
+  try {
+    if (!request.userId) {
+      throw new Error('User ID is required');
+    }
+
+    console.log('Creating request with data:', {
+      user_id: request.userId,
+      sources: request.source,
+      items: request.items,
+      pincode: request.pincode,
+      cash_reward: request.cashReward,
+      certificate: request.certificate,
+    });
+
+    const { data, error } = await supabase
+      .from('e_waste_requests')
+      .insert([
+        {
+          user_id: request.userId,
+          sources: request.source,
+          items: request.items,
+          pincode: request.pincode,
+          cash_reward: request.cashReward,
+          certificate: request.certificate,
+          status: 'pending',
+          created_at: new Date().toISOString(),
+        }
+      ])
+      .select('id, status')
+      .single();
+
+    console.log('Supabase response:', { data, error });
+
+    if (error) {
+      console.error('Supabase error:', error);
+      throw error;
+    }
+
+    if (!data) {
+      throw new Error('No data returned from Supabase');
+    }
+
+    return {
+      success: true,
+      data: {
+        requestId: data.id,
+        status: data.status,
+      },
+    };
+  } catch (error) {
+    console.error('Error creating e-waste request:', error);
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : 'Failed to create e-waste request',
+    };
+  }
 }; 
