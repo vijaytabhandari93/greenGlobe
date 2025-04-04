@@ -55,10 +55,7 @@ export const RequestSuccessScreen = () => {
 
         <TouchableOpacity 
           style={styles.homeButton}
-          onPress={() => navigation.reset({
-            index: 0,
-            routes: [{ name: 'MainTabs' }],
-          })}
+          onPress={() => navigation.popToTop()}
         >
           <Text style={styles.homeButtonText}>Return to Home</Text>
         </TouchableOpacity>
