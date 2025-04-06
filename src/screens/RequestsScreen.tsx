@@ -42,7 +42,7 @@ export const RequestsScreen = () => {
   const [requests, setRequests] = useState<Request[]>([]);
   const [loading, setLoading] = useState(true);
   const navigation = useNavigation<NavigationProp>();
-  const authContext = useAuth();
+  const { user, loading: authLoading, restoreSession } = useAuth();
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
@@ -51,20 +51,26 @@ export const RequestsScreen = () => {
   });
 
   useEffect(() => {
-    fetchRequests();
-  }, []);
+    if (!authLoading) {
+      fetchRequests();
+    }
+  }, [authLoading]);
 
   const fetchRequests = async () => {
     try {
-      if (!authContext?.user?.id) {
-        console.error('No user ID found');
-        return;
+      if (!user?.id) {
+        // Try to restore the session
+        await restoreSession();
+        if (!user?.id) {
+          console.error('No user ID found after session restoration');
+          return;
+        }
       }
 
       const { data, error } = await supabase
         .from('e_waste_requests')
         .select('*')
-        .eq('user_id', authContext.user.id)
+        .eq('user_id', user.id)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
