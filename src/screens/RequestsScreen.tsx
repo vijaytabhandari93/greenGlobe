@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -13,114 +14,143 @@ import {
   Montserrat_500Medium,
   Montserrat_600SemiBold,
 } from '@expo-google-fonts/montserrat';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { MaterialIcons } from '@expo/vector-icons';
+import { supabase } from '../lib/supabase';
+import { useAuth } from '../contexts/AuthContext';
+import { MainStackParamList } from '../navigation/MainNavigator';
 
 type Request = {
   id: string;
-  date: string;
+  created_at: string;
   weight: number;
   status: 'completed' | 'pending';
-  location: string;
-  reward: string;
+  cash_reward: number;
+  certificate: boolean;
+  items: Array<{
+    id: string;
+    quantity: number;
+  }>;
+  sources: string[];
+  pincode: string;
 };
 
-const sampleRequests: Request[] = [
-  {
-    id: '#12345',
-    date: '2024-01-15',
-    weight: 5.5,
-    status: 'completed',
-    location: 'Collection Center, Downtown Ecolife',
-    reward: 'Cash',
-  },
-  {
-    id: '#12346',
-    date: '2024-01-15',
-    weight: 3.2,
-    status: 'pending',
-    location: 'Collection Center, North Greenworld',
-    reward: 'Badge',
-  },
-  {
-    id: '#12347',
-    date: '2024-01-20',
-    weight: 7.8,
-    status: 'completed',
-    location: 'Collection Center, East Recycle Zone',
-    reward: 'Cash',
-  },
-];
+type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
 
 export const RequestsScreen = () => {
+  const [requests, setRequests] = useState<Request[]>([]);
+  const [loading, setLoading] = useState(true);
+  const navigation = useNavigation<NavigationProp>();
+  const authContext = useAuth();
+
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
     Montserrat_500Medium,
     Montserrat_600SemiBold,
   });
 
+  useEffect(() => {
+    fetchRequests();
+  }, []);
+
+  const fetchRequests = async () => {
+    try {
+      if (!authContext?.user?.id) {
+        console.error('No user ID found');
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from('e_waste_requests')
+        .select('*')
+        .eq('user_id', authContext.user.id)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      setRequests(data || []);
+    } catch (error) {
+      console.error('Error fetching requests:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
+
+  const handleRequestPress = (request: Request) => {
+    navigation.navigate('RequestDetails', { request });
+  };
+
   if (!fontsLoaded) {
     return null;
   }
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
-  };
-
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.title}>Requests</Text>
+        <Text style={styles.title}>My Requests</Text>
         
-        <ScrollView 
-          style={styles.scrollView}
-          showsVerticalScrollIndicator={false}
-        >
-          {sampleRequests.map((request) => (
-            <TouchableOpacity 
-              key={request.id}
-              style={styles.requestCard}
-              onPress={() => {/* Handle request press */}}
-            >
-              <View style={styles.requestHeader}>
-                <Text style={styles.requestId}>Request {request.id}</Text>
-                <View style={[
-                  styles.statusBadge,
-                  { backgroundColor: request.status === 'completed' ? '#E8F5E9' : '#FFF3E0' }
-                ]}>
-                  <Text style={[
-                    styles.statusText,
-                    { color: request.status === 'completed' ? '#27AE60' : '#F2994A' }
+        {loading ? (
+          <ActivityIndicator size="large" color="#27AE60" style={styles.loader} />
+        ) : (
+          <ScrollView 
+            style={styles.scrollView}
+            showsVerticalScrollIndicator={false}
+          >
+            {requests.map((request) => (
+              <TouchableOpacity 
+                key={request.id}
+                style={styles.requestCard}
+                onPress={() => handleRequestPress(request)}
+              >
+                <View style={styles.requestHeader}>
+                  <Text style={styles.requestId}>Request #{request.id}</Text>
+                  <View style={[
+                    styles.statusBadge,
+                    { backgroundColor: request.status === 'completed' ? '#E8F5E9' : '#FFF3E0' }
                   ]}>
-                    {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                    <Text style={[
+                      styles.statusText,
+                      { color: request.status === 'completed' ? '#27AE60' : '#F2994A' }
+                    ]}>
+                      {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.requestDetails}>
+                  <Text style={styles.detailLabel}>Date & Time: </Text>
+                  <Text style={styles.detailValue}>{formatDate(request.created_at)}</Text>
+                </View>
+
+                <View style={styles.requestDetails}>
+                  <Text style={styles.detailLabel}>Weight: </Text>
+                  <Text style={styles.detailValue}>{request.weight} kg</Text>
+                </View>
+
+                <View style={styles.requestDetails}>
+                  <Text style={styles.detailLabel}>Reward: </Text>
+                  <Text style={styles.detailValue}>
+                    {request.cash_reward > 0 
+                      ? `₹${request.cash_reward}` 
+                      : 'Certificate'}
                   </Text>
                 </View>
-              </View>
-
-              <View style={styles.requestDetails}>
-                <Text style={styles.detailLabel}>Date: </Text>
-                <Text style={styles.detailValue}>{formatDate(request.date)}</Text>
-              </View>
-
-              <View style={styles.requestDetails}>
-                <Text style={styles.detailLabel}>Weight: </Text>
-                <Text style={styles.detailValue}>{request.weight} kg</Text>
-              </View>
-
-              <View style={styles.requestDetails}>
-                <Text style={styles.detailLabel}>Reward: </Text>
-                <Text style={styles.detailValue}>{request.reward}</Text>
-              </View>
-
-              <View style={styles.locationContainer}>
-                <Text style={styles.locationText}>{request.location}</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -192,12 +222,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#000000',
   },
-  locationContainer: {
-    marginTop: 8,
-  },
-  locationText: {
-    fontFamily: 'Montserrat_400Regular',
-    fontSize: 14,
-    color: '#666666',
+  loader: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 }); 

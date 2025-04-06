@@ -1,0 +1,272 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  useFonts,
+  Montserrat_400Regular,
+  Montserrat_500Medium,
+  Montserrat_600SemiBold,
+} from '@expo-google-fonts/montserrat';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RouteProp } from '@react-navigation/native';
+import { MaterialIcons } from '@expo/vector-icons';
+import { supabase } from '../lib/supabase';
+import { MainStackParamList } from '../navigation/MainNavigator';
+
+type Request = {
+  id: string;
+  created_at: string;
+  weight: number;
+  status: 'completed' | 'pending';
+  cash_reward: number;
+  certificate: boolean;
+  items: Array<{
+    id: string;
+    quantity: number;
+  }>;
+  sources: string[];
+  pincode: string;
+};
+
+type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
+type RoutePropType = RouteProp<MainStackParamList, 'RequestDetails'>;
+
+export const RequestDetailsScreen = () => {
+  const route = useRoute<RoutePropType>();
+  const navigation = useNavigation<NavigationProp>();
+  const { request } = route.params;
+  const [isEditing, setIsEditing] = useState(false);
+
+  const [fontsLoaded] = useFonts({
+    Montserrat_400Regular,
+    Montserrat_500Medium,
+    Montserrat_600SemiBold,
+  });
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString('en-IN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  };
+
+  const handleEdit = () => {
+    setIsEditing(true);
+    // Navigate to edit screen with request data
+    navigation.navigate('EWasteSource', { editRequest: request });
+  };
+
+  const handleDelete = async () => {
+    Alert.alert(
+      'Delete Request',
+      'Are you sure you want to delete this request?',
+      [
+        {
+          text: 'Cancel',
+          style: 'cancel',
+        },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              const { error } = await supabase
+                .from('e_waste_requests')
+                .delete()
+                .eq('id', request.id);
+
+              if (error) throw error;
+              navigation.goBack();
+            } catch (error) {
+              Alert.alert('Error', 'Failed to delete request');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  if (!fontsLoaded) {
+    return null;
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.content}>
+        <View style={styles.header}>
+          <TouchableOpacity 
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <MaterialIcons name="arrow-back" size={24} color="#000000" />
+          </TouchableOpacity>
+          <Text style={styles.title}>Request Details</Text>
+          <View style={styles.headerActions}>
+            {request.status === 'pending' && (
+              <>
+                <TouchableOpacity 
+                  style={styles.actionButton}
+                  onPress={handleEdit}
+                >
+                  <MaterialIcons name="edit" size={24} color="#27AE60" />
+                </TouchableOpacity>
+                <TouchableOpacity 
+                  style={styles.actionButton}
+                  onPress={handleDelete}
+                >
+                  <MaterialIcons name="delete" size={24} color="#FF3B30" />
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </View>
+
+        <ScrollView style={styles.scrollView}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Request Information</Text>
+            <View style={styles.infoRow}>
+              <Text style={styles.label}>Request ID:</Text>
+              <Text style={styles.value}>#{request.id}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.label}>Date & Time:</Text>
+              <Text style={styles.value}>{formatDate(request.created_at)}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Text style={styles.label}>Status:</Text>
+              <View style={[
+                styles.statusBadge,
+                { backgroundColor: request.status === 'completed' ? '#E8F5E9' : '#FFF3E0' }
+              ]}>
+                <Text style={[
+                  styles.statusText,
+                  { color: request.status === 'completed' ? '#27AE60' : '#F2994A' }
+                ]}>
+                  {request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                </Text>
+              </View>
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Items</Text>
+            {request.items.map((item: { id: string; quantity: number }, index: number) => (
+              <View key={index} style={styles.infoRow}>
+                <Text style={styles.label}>Item {index + 1}:</Text>
+                <Text style={styles.value}>{item.quantity} units</Text>
+              </View>
+            ))}
+            <View style={styles.infoRow}>
+              <Text style={styles.label}>Total Weight:</Text>
+              <Text style={styles.value}>{request.weight} kg</Text>
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Reward</Text>
+            <View style={styles.infoRow}>
+              <Text style={styles.label}>Type:</Text>
+              <Text style={styles.value}>
+                {request.cash_reward > 0 
+                  ? `Cash (₹${request.cash_reward})` 
+                  : 'Certificate'}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Location</Text>
+            <View style={styles.infoRow}>
+              <Text style={styles.label}>Pincode:</Text>
+              <Text style={styles.value}>{request.pincode}</Text>
+            </View>
+          </View>
+        </ScrollView>
+      </View>
+    </SafeAreaView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+  },
+  content: {
+    flex: 1,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E5E5',
+  },
+  backButton: {
+    padding: 8,
+  },
+  title: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 20,
+    color: '#000000',
+  },
+  headerActions: {
+    flexDirection: 'row',
+  },
+  actionButton: {
+    padding: 8,
+    marginLeft: 8,
+  },
+  scrollView: {
+    flex: 1,
+    padding: 16,
+  },
+  section: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 18,
+    color: '#000000',
+    marginBottom: 16,
+  },
+  infoRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  label: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 16,
+    color: '#666666',
+  },
+  value: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 16,
+    color: '#000000',
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+  },
+  statusText: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 14,
+  },
+}); 
