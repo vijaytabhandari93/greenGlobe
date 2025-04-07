@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import {
   Montserrat_500Medium,
   Montserrat_600SemiBold,
 } from '@expo-google-fonts/montserrat';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { MaterialIcons } from '@expo/vector-icons';
 import { supabase } from '../lib/supabase';
@@ -50,13 +50,7 @@ export const RequestsScreen = () => {
     Montserrat_600SemiBold,
   });
 
-  useEffect(() => {
-    if (!authLoading) {
-      fetchRequests();
-    }
-  }, [authLoading]);
-
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     try {
       if (!user?.id) {
         // Try to restore the session
@@ -67,6 +61,7 @@ export const RequestsScreen = () => {
         }
       }
 
+      setLoading(true);
       const { data, error } = await supabase
         .from('e_waste_requests')
         .select('*')
@@ -80,7 +75,21 @@ export const RequestsScreen = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [user, restoreSession]);
+
+  // Initial fetch when auth is ready
+  useEffect(() => {
+    if (!authLoading) {
+      fetchRequests();
+    }
+  }, [authLoading, fetchRequests]);
+
+  // Refresh data when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchRequests();
+    }, [fetchRequests])
+  );
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
