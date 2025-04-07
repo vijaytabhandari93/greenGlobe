@@ -25,12 +25,15 @@ type Request = {
   id: string;
   created_at: string;
   weight: number;
+  total_weight: number;
   status: 'completed' | 'pending';
   cash_reward: number;
   certificate: boolean;
   items: Array<{
     id: string;
+    name: string;
     quantity: number;
+    weight_kg: number;
   }>;
   sources: string[];
   pincode: string;
@@ -167,15 +170,23 @@ export const RequestDetailsScreen = () => {
 
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Items</Text>
-            {request.items.map((item: { id: string; quantity: number }, index: number) => (
-              <View key={index} style={styles.infoRow}>
-                <Text style={styles.label}>Item {index + 1}:</Text>
-                <Text style={styles.value}>{item.quantity} units</Text>
+            {request.items.map((item: { id: string; name: string; quantity: number; weight_kg: number }, index: number) => (
+              <View key={index} style={styles.itemContainer}>
+                <View style={styles.itemHeader}>
+                  <Text style={styles.itemName}>{item.name}</Text>
+                  <Text style={styles.itemQuantity}>
+                    {item.quantity} {item.quantity === 1 ? 'unit' : 'units'}
+                  </Text>
+                </View>
+                <View style={styles.itemDetails}>
+                  <Text style={styles.itemWeight}>Approx. {item.weight_kg} kg per unit</Text>
+                  <Text style={styles.itemTotalWeight}>Item Total: {(item.weight_kg * item.quantity).toFixed(2)} kg</Text>
+                </View>
               </View>
             ))}
-            <View style={styles.infoRow}>
-              <Text style={styles.label}>Total Weight:</Text>
-              <Text style={styles.value}>{request.weight} kg</Text>
+            <View style={styles.totalWeightContainer}>
+              <Text style={styles.totalWeightLabel}>Total Weight:</Text>
+              <Text style={styles.totalWeightValue}>{request.total_weight} kg</Text>
             </View>
           </View>
 
@@ -183,7 +194,7 @@ export const RequestDetailsScreen = () => {
             <Text style={styles.sectionTitle}>Reward</Text>
             <View style={styles.infoRow}>
               <Text style={styles.label}>Type:</Text>
-              <Text style={styles.value}>
+              <Text style={styles.rewardValue}>
                 {request.cash_reward > 0 
                   ? `Cash (₹${request.cash_reward})` 
                   : 'Certificate'}
@@ -241,6 +252,14 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: 24,
+    backgroundColor: '#F8F8F8',
+    borderRadius: 12,
+    padding: 16,
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   sectionTitle: {
     fontFamily: 'Montserrat_600SemiBold',
@@ -272,5 +291,73 @@ const styles = StyleSheet.create({
   statusText: {
     fontFamily: 'Montserrat_500Medium',
     fontSize: 14,
+  },
+  itemContainer: {
+    marginBottom: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    padding: 12,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  itemHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  itemName: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 16,
+    color: '#000000',
+  },
+  itemQuantity: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 16,
+    color: '#666666',
+  },
+  itemDetails: {
+    marginTop: 4,
+  },
+  itemWeight: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 10,
+    color: '#666666',
+  },
+  itemTotalWeight: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 14,
+    color: '#000000',
+  },
+  totalWeightContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 8,
+    padding: 12,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  totalWeightLabel: {
+    fontFamily: 'Montserrat_500Medium',
+    fontSize: 16,
+    color: '#666666',
+  },
+  totalWeightValue: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 18,
+    color: '#27AE60',
+  },
+  rewardValue: {
+    fontFamily: 'Montserrat_600SemiBold',
+    fontSize: 16,
+    color: '#27AE60',
   },
 }); 

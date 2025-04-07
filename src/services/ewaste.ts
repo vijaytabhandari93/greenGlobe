@@ -67,6 +67,7 @@ export interface EWasteRequest {
   cashReward: number;
   certificate: boolean;
   userId: string;
+  total_weight: number;
 }
 
 export const createEWasteRequest = async (request: EWasteRequest) => {
@@ -96,6 +97,7 @@ export const createEWasteRequest = async (request: EWasteRequest) => {
           certificate: request.certificate,
           status: 'pending',
           created_at: new Date().toISOString(),
+          total_weight: request.total_weight
         }
       ])
       .select('id, status')

@@ -139,6 +139,7 @@ export const EWasteEligibilityScreen = () => {
         pincode: pincode,
         cashReward: isEligibleForCash ? totalPrice : 0,
         certificate: !isEligibleForCash,
+        total_weight: totalWeight
       };
 
       console.log('Items before request:', items);

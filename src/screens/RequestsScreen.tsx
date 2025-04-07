@@ -25,12 +25,15 @@ type Request = {
   id: string;
   created_at: string;
   weight: number;
+  total_weight: number;
   status: 'completed' | 'pending';
   cash_reward: number;
   certificate: boolean;
   items: Array<{
     id: string;
+    name: string;
     quantity: number;
+    weight_kg: number;
   }>;
   sources: string[];
   pincode: string;
