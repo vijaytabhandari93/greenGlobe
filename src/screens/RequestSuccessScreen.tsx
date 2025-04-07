@@ -4,32 +4,30 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
+  SafeAreaView,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RouteProp } from '@react-navigation/native';
+import { MaterialIcons } from '@expo/vector-icons';
 import {
   useFonts,
   Montserrat_400Regular,
   Montserrat_500Medium,
   Montserrat_600SemiBold,
 } from '@expo-google-fonts/montserrat';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RouteProp } from '@react-navigation/native';
 
 type RootStackParamList = {
   MainTabs: undefined;
-  RequestSuccess: {
-    requestId: string;
-    status: string;
-  };
+  RequestSuccess: { requestId: string; status: string };
 };
 
-type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
-type RoutePropType = RouteProp<RootStackParamList, 'RequestSuccess'>;
+type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'RequestSuccess'>;
+type RouteProps = RouteProp<RootStackParamList, 'RequestSuccess'>;
 
 export const RequestSuccessScreen = () => {
   const navigation = useNavigation<NavigationProp>();
-  const route = useRoute<RoutePropType>();
+  const route = useRoute<RouteProps>();
   const { requestId, status } = route.params;
 
   const [fontsLoaded] = useFonts({
@@ -38,6 +36,18 @@ export const RequestSuccessScreen = () => {
     Montserrat_600SemiBold,
   });
 
+  const formatRequestId = (id: string) => {
+    return id.slice(-6);
+  };
+
+  const handleViewRequest = () => {
+    navigation.popToTop();
+  };
+
+  const handleNewRequest = () => {
+    navigation.navigate('MainTabs');
+  };
+
   if (!fontsLoaded) {
     return null;
   }
@@ -45,21 +55,46 @@ export const RequestSuccessScreen = () => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
-        <View style={styles.successIcon}>
-          <Text style={styles.checkmark}>✓</Text>
+        <View style={styles.iconContainer}>
+          <MaterialIcons name="check-circle" size={80} color="#27AE60" />
         </View>
-        
-        <Text style={styles.title}>Request Submitted!</Text>
-        <Text style={styles.message}>
-          Your request has been successfully created with ID: {requestId}. Our collection center will contact you shortly to schedule a pickup.
-        </Text>
 
-        <TouchableOpacity 
-          style={styles.homeButton}
-          onPress={() => navigation.popToTop()}
-        >
-          <Text style={styles.homeButtonText}>Return to Home</Text>
-        </TouchableOpacity>
+        <Text style={styles.title}>Request Submitted Successfully!</Text>
+        
+        <Text style={styles.message}>
+          Your e-waste pick up request has been generated and the nearest collection center will contact you soon.
+        </Text>
+        
+        <View style={styles.detailsContainer}>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Request ID:</Text>
+            <Text style={styles.detailValue}>#{formatRequestId(requestId)}</Text>
+          </View>
+
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Status:</Text>
+            <View style={[
+              styles.statusBadge,
+              { backgroundColor: status === 'completed' ? '#E8F5E9' : '#FFF3E0' }
+            ]}>
+              <Text style={[
+                styles.statusText,
+                { color: status === 'completed' ? '#27AE60' : '#F2994A' }
+              ]}>
+                {status.charAt(0).toUpperCase() + status.slice(1)}
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.buttonContainer}>
+          <TouchableOpacity 
+            style={styles.returnHomeButton}
+            onPress={handleViewRequest}
+          >
+            <Text style={styles.returnHomeButtonText}>Return to Home</Text>
+          </TouchableOpacity>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -76,7 +111,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  successIcon: {
+  iconContainer: {
     width: 80,
     height: 80,
     borderRadius: 40,
@@ -84,10 +119,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 24,
-  },
-  checkmark: {
-    color: '#FFFFFF',
-    fontSize: 40,
   },
   title: {
     fontFamily: 'Montserrat_600SemiBold',
@@ -101,18 +132,49 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#666666',
     textAlign: 'center',
-    marginBottom: 32,
-    lineHeight: 24,
-    paddingHorizontal: 24,
+    marginBottom: 24,
+    paddingHorizontal: 20,
   },
-  homeButton: {
+  detailsContainer: {
+    width: '100%',
+    marginBottom: 32,
+  },
+  detailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  detailLabel: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+    color: '#666666',
+    marginRight: 8,
+  },
+  detailValue: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+    color: '#000000',
+  },
+  statusBadge: {
+    padding: 4,
+    borderRadius: 4,
+  },
+  statusText: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 16,
+  },
+  buttonContainer: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  returnHomeButton: {
     backgroundColor: '#27AE60',
     padding: 16,
     borderRadius: 8,
     width: '100%',
     alignItems: 'center',
   },
-  homeButtonText: {
+  returnHomeButtonText: {
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 16,
     color: '#FFFFFF',

@@ -103,6 +103,11 @@ export const RequestsScreen = () => {
     });
   };
 
+  const formatRequestId = (id: string) => {
+    // Get the last 6 characters of the ID
+    return id.slice(-6);
+  };
+
   const handleRequestPress = (request: Request) => {
     navigation.navigate('RequestDetails', { request });
   };
@@ -130,7 +135,7 @@ export const RequestsScreen = () => {
                 onPress={() => handleRequestPress(request)}
               >
                 <View style={styles.requestHeader}>
-                  <Text style={styles.requestId}>Request #{request.id}</Text>
+                  <Text style={styles.requestId}>Request #{formatRequestId(request.id)}</Text>
                   <View style={[
                     styles.statusBadge,
                     { backgroundColor: request.status === 'completed' ? '#E8F5E9' : '#FFF3E0' }
