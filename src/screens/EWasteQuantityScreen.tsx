@@ -35,6 +35,11 @@ type RootStackParamList = {
     isEligibleForCash: boolean;
     minimumWeight: number;
     selectedSources: string[];
+    items: Array<{
+      id: string;
+      name: string;
+      quantity: number;
+    }>;
   };
 };
 
@@ -113,10 +118,15 @@ export const EWasteQuantityScreen = () => {
         // Convert quantities to items array
         const items = Object.entries(quantities)
           .filter(([_, quantity]) => quantity > 0)
-          .map(([id, quantity]) => ({ 
-            id, 
-            quantity: Number(quantity) // Ensure quantity is a number
-          }));
+          .map(([id, quantity]) => {
+            const option = options.find(opt => opt.id === id);
+            return { 
+              id,
+              name: option?.name || '',
+              quantity: Number(quantity),
+              weight_kg: option?.weight_kg || 0
+            };
+          });
 
         console.log('Items being passed:', items); // Debug log
 

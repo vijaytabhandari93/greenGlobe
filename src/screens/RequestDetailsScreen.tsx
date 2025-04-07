@@ -63,6 +63,10 @@ export const RequestDetailsScreen = () => {
     });
   };
 
+  const formatRequestId = (id: string) => {
+    return id.slice(-6);
+  };
+
   const handleEdit = () => {
     setIsEditing(true);
     // Navigate to edit screen with request data
@@ -139,7 +143,7 @@ export const RequestDetailsScreen = () => {
             <Text style={styles.sectionTitle}>Request Information</Text>
             <View style={styles.infoRow}>
               <Text style={styles.label}>Request ID:</Text>
-              <Text style={styles.value}>#{request.id}</Text>
+              <Text style={styles.value}>#{formatRequestId(request.id)}</Text>
             </View>
             <View style={styles.infoRow}>
               <Text style={styles.label}>Date & Time:</Text>

@@ -49,7 +49,9 @@ type RootStackParamList = {
     selectedSources: string[];
     items: Array<{
       id: string;
+      name: string;
       quantity: number;
+      weight_kg: number;
     }>;
   };
   RequestSuccess: {
@@ -130,7 +132,9 @@ export const EWasteEligibilityScreen = () => {
         source: items.map(item => item.id),
         items: items.map(item => ({
           id: item.id,
-          quantity: Number(item.quantity)
+          name: item.name,
+          quantity: Number(item.quantity),
+          weight_kg: item.weight_kg
         })),
         pincode: pincode,
         cashReward: isEligibleForCash ? totalPrice : 0,

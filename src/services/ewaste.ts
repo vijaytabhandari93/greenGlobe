@@ -59,7 +59,9 @@ export interface EWasteRequest {
   source: string[];
   items: Array<{
     id: string;
+    name: string;
     quantity: number;
+    weight_kg: number;
   }>;
   pincode: string;
   cashReward: number;
