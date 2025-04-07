@@ -37,6 +37,7 @@ type Request = {
   }>;
   sources: string[];
   pincode: string;
+  user_id: string;
 };
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
@@ -93,12 +94,20 @@ export const RequestDetailsScreen = () => {
               const { error } = await supabase
                 .from('e_waste_requests')
                 .delete()
-                .eq('id', request.id);
+                .match({ 
+                  id: request.id,
+                  user_id: request.user_id 
+                });
 
-              if (error) throw error;
+              if (error) {
+                console.error('Supabase delete error:', error);
+                throw error;
+              }
+              
               navigation.goBack();
             } catch (error) {
-              Alert.alert('Error', 'Failed to delete request');
+              console.error('Error deleting request:', error);
+              Alert.alert('Error', 'Failed to delete request. Please try again.');
             }
           },
         },
