@@ -26,7 +26,9 @@ import { getBanners } from '../services/banners';
 import { getHomeContent } from '../services/home';
 import { Banner, HomeContent } from '../types';
 
-const { width } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window');
+const BANNER_ASPECT_RATIO = 16 / 9; // Standard widescreen aspect ratio
+const BANNER_HEIGHT = width / BANNER_ASPECT_RATIO;
 
 type RootStackParamList = {
   Home: undefined;
@@ -246,18 +248,20 @@ const styles = StyleSheet.create({
   },
   bannersOuterContainer: {
     backgroundColor: '#FFFFFF',
+    marginBottom: 16,
   },
   bannersContainer: {
-    height: 200,
+    height: BANNER_HEIGHT,
   },
   bannerCard: {
     width: width,
-    height: 200,
+    height: BANNER_HEIGHT,
     backgroundColor: '#F5F5F5',
   },
   bannerImage: {
     width: '100%',
     height: '100%',
+    resizeMode: 'cover',
   },
   bannerContent: {
     position: 'absolute',
