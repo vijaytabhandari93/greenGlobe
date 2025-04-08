@@ -1,9 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   Alert,
 } from 'react-native';
@@ -27,11 +26,28 @@ type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const UserScreen = () => {
   const navigation = useNavigation<NavigationProp>();
+  const [phoneNumber, setPhoneNumber] = useState<string>('');
+
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
     Montserrat_500Medium,
     Montserrat_600SemiBold,
   });
+
+  useEffect(() => {
+    const fetchUserData = async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user?.phone) {
+          setPhoneNumber(user.phone);
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+      }
+    };
+
+    fetchUserData();
+  }, []);
 
   const handleLogout = async () => {
     Alert.alert(
@@ -80,47 +96,10 @@ export const UserScreen = () => {
 
         <View style={styles.formGroup}>
           <Text style={styles.label}>Mobile Number</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="+91 98765 43210"
-            placeholderTextColor="#999999"
-            keyboardType="phone-pad"
-          />
+          <View style={styles.phoneContainer}>
+            <Text style={styles.phoneText}>{phoneNumber || 'Loading...'}</Text>
+          </View>
         </View>
-
-        <Text style={styles.sectionTitle}>Address Details</Text>
-
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Address</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="123 Green Lane, Ecocity"
-            placeholderTextColor="#999999"
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>City</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Mumbai"
-            placeholderTextColor="#999999"
-          />
-        </View>
-
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Pincode</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="400001"
-            placeholderTextColor="#999999"
-            keyboardType="number-pad"
-          />
-        </View>
-
-        <TouchableOpacity style={styles.submitButton}>
-          <Text style={styles.submitButtonText}>Submit</Text>
-        </TouchableOpacity>
 
         <TouchableOpacity 
           style={styles.logoutButton}
@@ -148,13 +127,6 @@ const styles = StyleSheet.create({
     color: '#000000',
     marginBottom: 32,
   },
-  sectionTitle: {
-    fontFamily: 'Montserrat_600SemiBold',
-    fontSize: 18,
-    color: '#000000',
-    marginTop: 24,
-    marginBottom: 16,
-  },
   formGroup: {
     marginBottom: 20,
   },
@@ -164,27 +136,15 @@ const styles = StyleSheet.create({
     color: '#666666',
     marginBottom: 8,
   },
-  input: {
-    fontFamily: 'Montserrat_400Regular',
-    fontSize: 16,
-    color: '#000000',
-    borderWidth: 1,
-    borderColor: '#EEEEEE',
+  phoneContainer: {
+    backgroundColor: '#F5F5F5',
     borderRadius: 8,
     padding: 12,
-    backgroundColor: '#FFFFFF',
   },
-  submitButton: {
-    backgroundColor: '#27AE60',
-    padding: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 32,
-  },
-  submitButtonText: {
-    fontFamily: 'Montserrat_600SemiBold',
+  phoneText: {
+    fontFamily: 'Montserrat_500Medium',
     fontSize: 16,
-    color: '#FFFFFF',
+    color: '#000000',
   },
   logoutButton: {
     backgroundColor: '#FFFFFF',
