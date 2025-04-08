@@ -71,12 +71,6 @@ export const RequestDetailsScreen = () => {
     return id.slice(-6);
   };
 
-  const handleEdit = () => {
-    setIsEditing(true);
-    // Navigate to edit screen with request data
-    navigation.navigate('EWasteSource', { editRequest: request });
-  };
-
   const handleDelete = async () => {
     Alert.alert(
       'Delete Request',
@@ -132,20 +126,12 @@ export const RequestDetailsScreen = () => {
           <Text style={styles.title}>Request Details</Text>
           <View style={styles.headerActions}>
             {request.status === 'pending' && (
-              <>
-                <TouchableOpacity 
-                  style={styles.actionButton}
-                  onPress={handleEdit}
-                >
-                  <MaterialIcons name="edit" size={24} color="#27AE60" />
-                </TouchableOpacity>
-                <TouchableOpacity 
-                  style={styles.actionButton}
-                  onPress={handleDelete}
-                >
-                  <MaterialIcons name="delete" size={24} color="#FF3B30" />
-                </TouchableOpacity>
-              </>
+              <TouchableOpacity 
+                style={styles.actionButton}
+                onPress={handleDelete}
+              >
+                <MaterialIcons name="delete" size={24} color="#FF3B30" />
+              </TouchableOpacity>
             )}
           </View>
         </View>

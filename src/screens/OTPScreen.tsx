@@ -92,8 +92,8 @@ export const OTPScreen = () => {
           const token = result.data?.session?.access_token || 'dummy-token';
           await AsyncStorage.setItem('userToken', token);
           
-          // Navigate back to Login screen which will trigger App.tsx to recheck auth
-          navigation.navigate('Login');
+          // Navigate directly to MainTabs
+          navigation.navigate('MainTabs');
         } catch (error) {
           console.error('Error storing auth token:', error);
           Alert.alert('Error', 'Failed to complete authentication. Please try again.');
