@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -38,6 +39,15 @@ type Request = {
   sources: string[];
   pincode: string;
   user_id: string;
+  collection_center_id?: string;
+};
+
+type CollectionCenter = {
+  id: string;
+  name: string;
+  address: string;
+  phone: string;
+  pincode: string;
 };
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
@@ -48,12 +58,38 @@ export const RequestDetailsScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { request } = route.params;
   const [isEditing, setIsEditing] = useState(false);
+  const [collectionCenter, setCollectionCenter] = useState<CollectionCenter | null>(null);
+  const [loading, setLoading] = useState(false);
 
   const [fontsLoaded] = useFonts({
     Montserrat_400Regular,
     Montserrat_500Medium,
     Montserrat_600SemiBold,
   });
+
+  useEffect(() => {
+    const fetchCollectionCenter = async () => {
+      if (request.collection_center_id) {
+        setLoading(true);
+        try {
+          const { data, error } = await supabase
+            .from('collection_centers')
+            .select('*')
+            .eq('id', request.collection_center_id)
+            .single();
+
+          if (error) throw error;
+          if (data) setCollectionCenter(data);
+        } catch (error) {
+          console.error('Error fetching collection center:', error);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+
+    fetchCollectionCenter();
+  }, [request.collection_center_id]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -204,6 +240,39 @@ export const RequestDetailsScreen = () => {
               <Text style={styles.value}>{request.pincode}</Text>
             </View>
           </View>
+
+          {request.status === 'completed' && (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Collection Center</Text>
+              {loading ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="small" color="#27AE60" />
+                  <Text style={styles.loadingText}>Loading collection center details...</Text>
+                </View>
+              ) : collectionCenter ? (
+                <>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.label}>Name:</Text>
+                    <Text style={styles.value}>{collectionCenter.name}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.label}>Address:</Text>
+                    <Text style={styles.value}>{collectionCenter.address}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.label}>Phone:</Text>
+                    <Text style={styles.value}>{collectionCenter.phone}</Text>
+                  </View>
+                  <View style={styles.infoRow}>
+                    <Text style={styles.label}>Pincode:</Text>
+                    <Text style={styles.value}>{collectionCenter.pincode}</Text>
+                  </View>
+                </>
+              ) : (
+                <Text style={styles.noDataText}>No collection center assigned yet</Text>
+              )}
+            </View>
+          )}
         </ScrollView>
       </View>
     </SafeAreaView>
@@ -354,5 +423,24 @@ const styles = StyleSheet.create({
     fontFamily: 'Montserrat_600SemiBold',
     fontSize: 16,
     color: '#27AE60',
+  },
+  loadingContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+  },
+  loadingText: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 14,
+    color: '#666666',
+    marginLeft: 8,
+  },
+  noDataText: {
+    fontFamily: 'Montserrat_400Regular',
+    fontSize: 14,
+    color: '#666666',
+    textAlign: 'center',
+    padding: 16,
   },
 }); 
